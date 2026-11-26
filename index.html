@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Periodic Table Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: the periodic table is a permanent dock at the top (table + element panel), and each module's activities sit below it. Dark palette on bare :root; light palette via prefers-color-scheme (Auto) or data-theme="light"; header toggle cycles Auto/Light/Dark. */
+:root{
+  color-scheme:dark;
+  --bg:#0c1220; --bg2:#101a2c; --panel:#141f35; --panel2:#1a2742; --ink:#ebf0f8; --muted:#9ba8be; --line:#2a3a58;
+  --accent:#7fd3ff; --accent-ink:#06202e; --glow:rgba(127,211,255,.25);
+  --pro:#ff5a5f; --neu:#4f8dff; --ele:#c9d1dd;
+  --ok:#4fd18b; --ok-soft:#12321f; --no:#ff7b7b; --no-soft:#3b1b20; --warn-soft:#3a2e12;
+  --bg-glow:#16304a; --stage-hi:#1f2c55; --shell:rgba(201,209,221,.32); --particle-edge:#0c1220; --shadow:rgba(0,0,0,.4);
+  --c-metal:#ffb347; --c-non:#4fc3f7; --c-mtd:#c08bff; --c-unk:#7d8799;
+  --f-alk:#ff7a6b; --f-ale:#ffb347; --f-tra:#ffe066; --f-post:#a8d672; --f-mtd:#4fd1a5; --f-non:#4fc3f7; --f-hal:#7f9cff; --f-nob:#c08bff; --f-lan:#ff8fd0; --f-act:#e0a3a3; --f-hyd:#cfd8e3;
+  --mixp:30%; --stair:#ffffff;
+  --display:"Red Hat Display",ui-sans-serif,system-ui,sans-serif;
+  --body:"Red Hat Text",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Red Hat Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#eef2f8; --bg2:#f5f7fb; --panel:#ffffff; --panel2:#f1f4fa; --ink:#13203a; --muted:#4d5a72; --line:#c9d2e1;
+    --accent:#0b6fa4; --accent-ink:#ffffff; --glow:rgba(11,111,164,.18);
+    --pro:#d42a3c; --neu:#1d5fd8; --ele:#2b3345;
+    --ok:#12733f; --ok-soft:#dcf2e4; --no:#bd2537; --no-soft:#fbe4e7; --warn-soft:#fbefcf;
+    --bg-glow:#d3e6f5; --stage-hi:#ffffff; --shell:rgba(43,51,69,.38); --particle-edge:#ffffff; --shadow:rgba(19,32,58,.18);
+    --c-metal:#a35a00; --c-non:#0b6fa4; --c-mtd:#7a3fc0; --c-unk:#6b7486;
+    --f-alk:#c2412d; --f-ale:#b85f00; --f-tra:#8a6d00; --f-post:#4b7a1f; --f-mtd:#0f7d5c; --f-non:#0b6fa4; --f-hal:#3550c4; --f-nob:#7a3fc0; --f-lan:#b0247f; --f-act:#8b4a4a; --f-hyd:#5a6577;
+    --mixp:20%; --stair:#13203a;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#eef2f8; --bg2:#f5f7fb; --panel:#ffffff; --panel2:#f1f4fa; --ink:#13203a; --muted:#4d5a72; --line:#c9d2e1;
+  --accent:#0b6fa4; --accent-ink:#ffffff; --glow:rgba(11,111,164,.18);
+  --pro:#d42a3c; --neu:#1d5fd8; --ele:#2b3345;
+  --ok:#12733f; --ok-soft:#dcf2e4; --no:#bd2537; --no-soft:#fbe4e7; --warn-soft:#fbefcf;
+  --bg-glow:#d3e6f5; --stage-hi:#ffffff; --shell:rgba(43,51,69,.38); --particle-edge:#ffffff; --shadow:rgba(19,32,58,.18);
+  --c-metal:#a35a00; --c-non:#0b6fa4; --c-mtd:#7a3fc0; --c-unk:#6b7486;
+  --f-alk:#c2412d; --f-ale:#b85f00; --f-tra:#8a6d00; --f-post:#4b7a1f; --f-mtd:#0f7d5c; --f-non:#0b6fa4; --f-hal:#3550c4; --f-nob:#7a3fc0; --f-lan:#b0247f; --f-act:#8b4a4a; --f-hyd:#5a6577;
+  --mixp:20%; --stair:#13203a;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:radial-gradient(900px 500px at 80% -10%,var(--bg-glow) 0%,transparent 60%),var(--bg);background-color:var(--bg);background-repeat:no-repeat;color:var(--ink);font-family:var(--body);font-size:16.5px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 56px}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,4.4vw,3rem);font-weight:900;letter-spacing:-.02em}
+h2{font-size:1.55rem;font-weight:900}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.muted{color:var(--muted)} .small{font-size:.88rem}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;line-height:1.2}
+.btn:hover{box-shadow:0 0 0 4px var(--glow)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--accent)}
+.btn.ghost[aria-pressed="true"]{border-color:var(--accent);background:var(--glow)}
+.btn.sm{padding:5px 10px;font-size:.86rem}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stack{display:grid;gap:14px}
+select,input[type=text],input:not([type]){background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input[type=text],input:not([type]){font-family:var(--mono);font-size:1rem;width:100%}
+input.ok,select.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:700}
+input.no,select.no{border-color:var(--no);background:var(--no-soft)}
+input:disabled,select:disabled{opacity:1}
+textarea{width:100%;min-height:70px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:.92rem;color:var(--ink)}
+textarea.mono{font-family:var(--mono);font-size:.84rem;min-height:150px}
+.top{padding-block:24px 4px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.top .sub{color:var(--muted);max-width:60ch}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.goals{margin-top:16px;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:10px 16px}
+.goals summary{cursor:pointer;font-weight:700}
+.goals .g{display:grid;gap:10px;margin-top:10px;max-width:80ch}
+.goals ol{margin:4px 0 0;padding-left:22px}
+.rail{display:flex;gap:6px;overflow-x:auto;margin-top:16px;padding-bottom:4px}
+.rail button{flex:none;display:grid;gap:1px;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;cursor:pointer;min-width:118px}
+.rail .n{font-family:var(--mono);font-size:.7rem;color:var(--muted)} .rail .t{font-weight:700;font-size:.92rem}
+.rail button[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.rail button.done .n{color:var(--ok)}
+.progress{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.progress .bar{flex:1 1 220px;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.progress .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok))}
+.progress .lbl{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+main section{display:grid;gap:18px;margin-top:22px}
+.shead{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-start}
+.shead .t{display:grid;gap:6px;max-width:78ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:12px;align-content:start;min-width:0}
+.card.alt{background:var(--panel2)}
+.card.lock{opacity:.5}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.note{border-left:4px solid var(--accent);background:var(--bg2);padding:10px 14px;border-radius:0 8px 8px 0}
+.note.mis{border-left-color:var(--no)} .note.ok{border-left-color:var(--ok)}
+.keyidea{border:1px dashed var(--accent);border-radius:8px;padding:10px 14px}
+.fb{min-height:1.4em;font-weight:700}
+.fb.ok{color:var(--ok)} .fb.no{color:var(--no)}
+.hint{background:var(--warn-soft);padding:8px 12px;border-radius:8px}
+.badge{display:inline-block;font-family:var(--mono);font-size:.74rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent} .badge.no{background:var(--no-soft);color:var(--no);border-color:transparent}
+.starter{font-size:.88rem;color:var(--muted);font-style:italic}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:center}
+thead th{background:var(--panel2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid var(--fc);background:color-mix(in srgb,var(--fc) var(--mixp),var(--panel))}
+.sw.mtd{border-style:dashed} .sw.unk{background:repeating-linear-gradient(45deg,transparent 0 3px,var(--line) 3px 5px)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.dot.p{background:var(--pro)} .dot.n{background:var(--neu)} .dot.e{background:var(--ele)}
+.caption{font-size:.83rem;color:var(--muted)}
+/* periodic table dock */
+.dock{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+@media (max-width:1100px){.dock{grid-template-columns:minmax(0,1fr)}}
+.dock.min .ptcard .ptbody{display:none}
+.ptcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:10px;min-width:0}
+.pttools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.ovs{display:flex;flex-wrap:wrap;gap:4px}
+.ovs button{border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:3px 10px;font-size:.8rem;font-weight:700;cursor:pointer}
+.ovs button[aria-pressed="true"]{border-color:var(--accent);background:var(--glow)}
+.ptwrap{overflow-x:auto;padding-bottom:4px}
+.pt{display:grid;grid-template-columns:22px repeat(18,minmax(36px,1fr));gap:3px;min-width:740px}
+.pt .gh,.pt .ph{border:0;background:none;color:var(--muted);font:700 .68rem var(--mono);cursor:pointer;padding:2px 0;border-radius:5px}
+.pt .gh:hover,.pt .ph:hover,.pt .gh[aria-pressed="true"],.pt .ph[aria-pressed="true"]{color:var(--accent);background:var(--glow)}
+.pt .ph{display:grid;place-items:center}
+.tile{--fc:var(--line);aspect-ratio:1/1.08;border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:2px 3px;display:grid;grid-template-rows:auto 1fr auto;cursor:pointer;text-align:left;color:var(--ink);position:relative;min-width:0;line-height:1.05}
+.tile .z{font:600 .56rem var(--mono)} .tile .s{font:800 clamp(.8rem,1.15vw,1.05rem) var(--display);text-align:center;align-self:center}
+.tile .x{font:600 .5rem var(--mono);text-align:center;color:var(--muted);min-height:.6rem;white-space:nowrap;overflow:hidden}
+.tile.fl{display:grid;place-items:center;font:700 .6rem var(--mono);color:var(--muted);grid-template-rows:none}
+.pt[data-ov="class"] .tile[data-c],.pt[data-ov="family"] .tile[data-f]{background:color-mix(in srgb,var(--fc) var(--mixp),var(--panel));border-color:var(--fc)}
+.pt[data-ov="class"] .tile[data-c="metal"]{--fc:var(--c-metal)} .pt[data-ov="class"] .tile[data-c="non"]{--fc:var(--c-non)}
+.pt[data-ov="class"] .tile[data-c="mtd"]{--fc:var(--c-mtd);border-style:dashed;border-width:2px}
+.pt[data-ov="class"] .tile[data-c="unk"]{--fc:var(--c-unk);background:repeating-linear-gradient(45deg,var(--panel2) 0 4px,var(--panel) 4px 8px)}
+.pt[data-ov="family"] .tile[data-f="alk"]{--fc:var(--f-alk)} .pt[data-ov="family"] .tile[data-f="ale"]{--fc:var(--f-ale)} .pt[data-ov="family"] .tile[data-f="tra"]{--fc:var(--f-tra)}
+.pt[data-ov="family"] .tile[data-f="post"]{--fc:var(--f-post)} .pt[data-ov="family"] .tile[data-f="mtd"]{--fc:var(--f-mtd)} .pt[data-ov="family"] .tile[data-f="non"]{--fc:var(--f-non)}
+.pt[data-ov="family"] .tile[data-f="hal"]{--fc:var(--f-hal)} .pt[data-ov="family"] .tile[data-f="nob"]{--fc:var(--f-nob)} .pt[data-ov="family"] .tile[data-f="lan"]{--fc:var(--f-lan)}
+.pt[data-ov="family"] .tile[data-f="act"]{--fc:var(--f-act)} .pt[data-ov="family"] .tile[data-f="hyd"]{--fc:var(--f-hyd)}
+.pt.hasHl .tile:not(.hl){opacity:.22}
+.pt.hasHl .tile.hl{box-shadow:0 0 0 2px var(--accent)}
+.tile.sel{box-shadow:0 0 0 3px var(--accent)!important;z-index:2}
+.tile.cmp::after{content:attr(data-cmp);position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 .62rem var(--mono);display:grid;place-items:center}
+.tile.found{border-color:var(--ok)!important;border-width:2px;box-shadow:0 0 0 2px var(--ok)}
+.pt.stair .tile.st-t{border-top:3px solid var(--stair)} .pt.stair .tile.st-r{border-right:3px solid var(--stair)}
+.pt .gap{grid-column:1/-1;height:8px}
+.pt .flab{grid-column:1/4;font:700 .62rem var(--mono);color:var(--muted);display:flex;align-items:center;justify-content:flex-end;padding-right:4px;text-align:right;line-height:1.15}
+.pthl{font-size:.86rem;min-height:1.3em}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:10px;min-width:0}
+.info .big{display:flex;gap:12px;align-items:center}
+.info .sq{width:76px;height:80px;border:2px solid var(--accent);border-radius:10px;display:grid;grid-template-rows:auto 1fr auto;padding:4px 6px;flex:none}
+.info .sq .z{font:700 .8rem var(--mono)} .info .sq .s{font:900 1.8rem var(--display);text-align:center;align-self:center;line-height:1} .info .sq .m{font:600 .66rem var(--mono);text-align:center}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:.86rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:700}
+.stage{background:radial-gradient(circle at 50% 46%,var(--stage-hi),var(--bg2) 72%);border:1px solid var(--line);border-radius:var(--r);display:grid;place-items:center;padding:6px}
+svg.atom{width:100%;max-width:230px;height:auto;display:block}
+svg.atom .shell{fill:none;stroke:var(--shell);stroke-width:1.3;stroke-dasharray:4 5}
+.models{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.model{display:grid;gap:6px;justify-items:center;text-align:center}
+/* drag & drop */
+.pool{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:10px;border:1px dashed var(--line);border-radius:10px;background:var(--bg2)}
+.ecard{touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:6px 8px;cursor:grab;display:grid;gap:0;text-align:center;min-width:84px;color:var(--ink)}
+.ecard .z{font:700 .72rem var(--mono);color:var(--muted);text-align:left} .ecard .s{font:900 1.5rem var(--display);line-height:1.05} .ecard .nm{font-size:.76rem;font-weight:700} .ecard .m{font:600 .68rem var(--mono);color:var(--muted)}
+.ecard[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.ecard.ok{border-color:var(--ok);background:var(--ok-soft)} .ecard.no{border-color:var(--no);background:var(--no-soft)}
+.chipc{touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:6px 14px;cursor:grab;font-weight:700;color:var(--ink)}
+.chipc[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.chipc.ok{border-color:var(--ok);background:var(--ok-soft)} .chipc.no{border-color:var(--no);background:var(--no-soft)}
+.dragghost{position:fixed;z-index:60;pointer-events:none;opacity:.9;transform:translate(-50%,-50%) rotate(-3deg);box-shadow:0 10px 30px var(--shadow)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.zone{border:2px dashed var(--line);border-radius:10px;min-height:96px;padding:6px;display:grid;gap:6px;align-content:start;justify-items:center;background:var(--bg2);cursor:pointer;color:var(--ink)}
+.zone .zl{font:700 .72rem var(--mono);color:var(--muted)}
+.zone.over,.zone.ready{border-color:var(--accent)}
+.bins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.bins{grid-template-columns:minmax(0,1fr)}}
+.bin{min-height:140px;justify-items:stretch}
+.bin .ecard{min-width:0}
+.bin .inner{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.fams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:760px){.fams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:.9rem}
+.chips button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.chips button.done{border-color:var(--ok);color:var(--ok)}
+fieldset.mc{border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;display:grid;gap:6px;margin:0;min-width:0}
+fieldset.mc legend{font-weight:700;padding:0 6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer}
+.opt:hover{background:var(--panel2)}
+.opt input{margin-top:5px;accent-color:var(--accent);flex:none}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fld{display:grid;gap:4px;font-size:.84rem;color:var(--muted);font-weight:500}
+.cmpgrid select{width:100%}
+.mini{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;max-width:520px}
+.mini button{aspect-ratio:1;border:1px solid var(--line);background:var(--panel2);border-radius:3px;padding:0;cursor:pointer}
+.mini button.on{background:var(--accent);border-color:var(--accent)}
+.mini i{aspect-ratio:1}
+.term{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline dotted;cursor:help;font:inherit}
+.tip{position:absolute;z-index:30;max-width:280px;background:var(--panel2);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;font-size:.88rem;box-shadow:0 10px 30px var(--shadow)}
+.fq{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:14px 16px;display:grid;gap:10px;min-width:0}
+.fq.ok{border-color:var(--ok)} .fq.no{border-color:var(--no)}
+.fq .qh{display:flex;gap:10px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+.fq .qn{font-family:var(--mono);color:var(--accent);font-weight:700}
+.fq .exp{background:var(--bg2);border-radius:8px;padding:8px 12px;font-size:.92rem}
+.scoreline{font-family:var(--display);font-size:2.2rem;font-weight:900}
+.p2{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+@media (max-width:560px){.p2{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.p2 button{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:8px 0;cursor:pointer;display:grid;gap:0}
+.p2 button b{font:900 1.2rem var(--display)} .p2 button span{font:600 .66rem var(--mono);color:var(--muted)}
+.p2 button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.p2 button.done{border-color:var(--ok)}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart text{font-family:var(--mono),monospace;fill:var(--muted);font-size:10px}
+body.still *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="stack" style="gap:6px"><p class="eyebrow">Regents Chemistry · The Periodic Table</p><h1>Periodic Table Explorer</h1>
+    <p class="sub">Discover how the elements are organized, and use an element’s position to predict its structure and behavior.</p></div>
+  <div class="tools">
+    <label class="small muted" for="modeSel">Class length</label><select id="modeSel"><option value="30">30 min (streamlined)</option><option value="40">40 min</option><option value="45">45 min (+ extension)</option></select>
+    <label class="small muted" for="lvlSel">Level</label><select id="lvlSel"><option value="1">Beginning</option><option value="2">Developing</option><option value="3">Approaching</option><option value="4">Proficient</option></select>
+    <button class="btn ghost sm" id="motionBtn" aria-pressed="false">Reduce motion: off</button>
+    <button class="btn ghost sm" id="themeBtn" type="button" aria-label="Color theme: Auto (follows system setting). Activate to switch to Light.">Theme: Auto</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <details class="goals"><summary>Learning goals</summary><div class="g">
+    <p><b>Essential question:</b> How is the periodic table organized, and how does an element’s position help us predict its properties?</p>
+    <p><b>Today I will</b> investigate how elements are arranged on the periodic table and identify patterns among groups, periods, and element families. <b>So I can</b> use an element’s position to determine its classification, atomic structure, and general chemical properties.</p>
+    <div><b>I am successful when I can:</b><ol><li>Explain that elements are arranged by increasing atomic number.</li><li>Identify atomic number, symbol, name, and average atomic mass.</li><li>Identify groups (columns) and periods (rows).</li><li>Determine the group and period of an element.</li><li>Classify elements as metals, nonmetals, or metalloids.</li><li>Identify major element families and their locations.</li><li>Explain why elements in the same group often have similar properties.</li><li>Relate periods to occupied principal energy levels in neutral ground-state atoms.</li><li>Determine valence electron counts for main-group elements.</li><li>Use periodic patterns to predict basic properties of unfamiliar elements.</li></ol></div>
+    <p class="small muted">NYSSLS HS-PS1-1 · Practices: using models, analyzing patterns, constructing explanations.</p></div></details>
+  <nav class="rail" id="rail" aria-label="Modules"></nav>
+  <div class="progress" id="progress"></div>
+  <div class="dock" id="dock">
+    <div class="ptcard">
+      <div class="pttools">
+        <div class="row" style="gap:8px"><h3>Periodic table</h3><span class="caption">Click an element · click a group or period number to highlight it</span></div>
+        <div class="row" style="gap:6px"><button class="btn ghost sm" id="cmpBtn" aria-pressed="false">Compare: off</button><button class="btn ghost sm" id="clrBtn">Clear highlight</button><button class="btn ghost sm" id="dockBtn" aria-expanded="true">Hide table</button></div>
+      </div>
+      <div class="ptbody stack" style="gap:8px">
+        <div class="ovs" id="ovs" role="group" aria-label="Table overlay"></div>
+        <div class="ptwrap"><div class="pt" id="pt" data-ov="none"></div></div>
+        <div class="legend" id="ptleg"></div>
+        <p class="pthl" id="pthl" aria-live="polite"></p>
+      </div>
+    </div>
+    <aside class="info" id="info" aria-live="polite"></aside>
+  </div>
+  <div id="views"></div>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PI=Math.PI;
+
+/* ================= element data ================= */
+/* Standard atomic weights: IUPAC abridged values. [n] = mass number of the longest-lived isotope (element has no stable isotopes and no standard atomic weight). */
+const RAW="H,Hydrogen,1.008|He,Helium,4.0026|Li,Lithium,6.94|Be,Beryllium,9.0122|B,Boron,10.81|C,Carbon,12.011|N,Nitrogen,14.007|O,Oxygen,15.999|F,Fluorine,18.998|Ne,Neon,20.180|Na,Sodium,22.990|Mg,Magnesium,24.305|Al,Aluminum,26.982|Si,Silicon,28.085|P,Phosphorus,30.974|S,Sulfur,32.06|Cl,Chlorine,35.45|Ar,Argon,39.948|K,Potassium,39.098|Ca,Calcium,40.078|Sc,Scandium,44.956|Ti,Titanium,47.867|V,Vanadium,50.942|Cr,Chromium,51.996|Mn,Manganese,54.938|Fe,Iron,55.845|Co,Cobalt,58.933|Ni,Nickel,58.693|Cu,Copper,63.546|Zn,Zinc,65.38|Ga,Gallium,69.723|Ge,Germanium,72.630|As,Arsenic,74.922|Se,Selenium,78.971|Br,Bromine,79.904|Kr,Krypton,83.798|Rb,Rubidium,85.468|Sr,Strontium,87.62|Y,Yttrium,88.906|Zr,Zirconium,91.224|Nb,Niobium,92.906|Mo,Molybdenum,95.95|Tc,Technetium,[97]|Ru,Ruthenium,101.07|Rh,Rhodium,102.91|Pd,Palladium,106.42|Ag,Silver,107.87|Cd,Cadmium,112.41|In,Indium,114.82|Sn,Tin,118.71|Sb,Antimony,121.76|Te,Tellurium,127.60|I,Iodine,126.90|Xe,Xenon,131.29|Cs,Cesium,132.91|Ba,Barium,137.33|La,Lanthanum,138.91|Ce,Cerium,140.12|Pr,Praseodymium,140.91|Nd,Neodymium,144.24|Pm,Promethium,[145]|Sm,Samarium,150.36|Eu,Europium,151.96|Gd,Gadolinium,157.25|Tb,Terbium,158.93|Dy,Dysprosium,162.50|Ho,Holmium,164.93|Er,Erbium,167.26|Tm,Thulium,168.93|Yb,Ytterbium,173.05|Lu,Lutetium,174.97|Hf,Hafnium,178.49|Ta,Tantalum,180.95|W,Tungsten,183.84|Re,Rhenium,186.21|Os,Osmium,190.23|Ir,Iridium,192.22|Pt,Platinum,195.08|Au,Gold,196.97|Hg,Mercury,200.59|Tl,Thallium,204.38|Pb,Lead,207.2|Bi,Bismuth,208.98|Po,Polonium,[209]|At,Astatine,[210]|Rn,Radon,[222]|Fr,Francium,[223]|Ra,Radium,[226]|Ac,Actinium,[227]|Th,Thorium,232.04|Pa,Protactinium,231.04|U,Uranium,238.03|Np,Neptunium,[237]|Pu,Plutonium,[244]|Am,Americium,[243]|Cm,Curium,[247]|Bk,Berkelium,[247]|Cf,Californium,[251]|Es,Einsteinium,[252]|Fm,Fermium,[257]|Md,Mendelevium,[258]|No,Nobelium,[259]|Lr,Lawrencium,[266]|Rf,Rutherfordium,[267]|Db,Dubnium,[268]|Sg,Seaborgium,[269]|Bh,Bohrium,[270]|Hs,Hassium,[269]|Mt,Meitnerium,[278]|Ds,Darmstadtium,[281]|Rg,Roentgenium,[282]|Cn,Copernicium,[285]|Nh,Nihonium,[286]|Fl,Flerovium,[289]|Mc,Moscovium,[290]|Lv,Livermorium,[293]|Ts,Tennessine,[294]|Og,Oganesson,[294]";
+const NONMET=new Set([1,2,6,7,8,9,10,15,16,17,18,34,35,36,53,54,86]);
+const MTD=new Set([5,14,32,33,51,52,85]);
+const SIX=[5,14,32,33,51,52];
+const BORDER={84:'Borderline: this table classifies polonium as a metal, but some sources call it a metalloid.',85:'Borderline: this table classifies astatine as a metalloid. It sits in Group 17 (halogens), and some sources call it a metal. Only tiny amounts have ever been made.'};
+const ISO_A=[0,1,4,7,9,11,12,14,16,19,20,23,24,27,28,31,32,35,40,39,40];
+const IE=[0,1312.0,2372.3,520.2,899.5,800.6,1086.5,1402.3,1313.9,1681.0,2080.7,495.8,737.7,577.5,786.5,1011.8,999.6,1251.2,1520.6,418.8,589.8];
+function pos(z){let p,g;
+  if(z<=2){p=1;g=z===1?1:18}
+  else if(z<=18){p=z<=10?2:3;const o=z-(p===2?2:10);g=o<=2?o:o+10}
+  else if(z<=36){p=4;g=z-18}
+  else if(z<=54){p=5;g=z-36}
+  else if(z<=86){p=6;g=z<=56?z-54:(z<=71?null:z-68)}
+  else{p=7;g=z<=88?z-86:(z<=103?null:z-100)}
+  return[p,g]}
+function famOf(z,g,cls){if(z===1)return'hyd';if(z>=57&&z<=71)return'lan';if(z>=89&&z<=103)return'act';if(g===1)return'alk';if(g===2)return'ale';if(g>=3&&g<=12)return'tra';if(g===17)return'hal';if(g===18)return'nob';if(cls==='mtd')return'mtd';if(cls==='non')return'non';return'post'}
+const EL=[null];
+RAW.split('|').forEach((s,i)=>{const[sym,name,m]=s.split(',');const z=i+1,[p,g]=pos(z),cls=z>=104?'unk':NONMET.has(z)?'non':MTD.has(z)?'mtd':'metal';
+  EL.push({z,sym,name,m,rad:m[0]==='[',p,g,cls,f:famOf(z,g,cls)})});
+const FAM={hyd:'Hydrogen (unique nonmetal)',alk:'Alkali metal',ale:'Alkaline earth metal',tra:'Transition metal',post:'Post-transition metal',mtd:'Metalloid',non:'Other nonmetal',hal:'Halogen',nob:'Noble gas',lan:'Lanthanide (inner transition metal)',act:'Actinide (inner transition metal)'};
+const FAMS={hyd:'Hydrogen',alk:'Alkali metals',ale:'Alkaline earth',tra:'Transition metals',post:'Post-transition',mtd:'Metalloids',non:'Other nonmetals',hal:'Halogens',nob:'Noble gases',lan:'Lanthanides',act:'Actinides'};
+const CLS={metal:'Metal',non:'Nonmetal',mtd:'Metalloid',unk:'Not established'};
+function shells(e){if(e<=0)return[];if(e<=2)return[e];if(e<=10)return[2,e-2];if(e<=18)return[2,8,e-10];return[2,8,8,e-18]}
+const cfg=z=>z<=20?shells(z).join('-'):null;
+function val(z){const e=EL[z];if(z===2)return 2;if(e.g===1||e.g===2)return e.g;if(e.g>=13)return e.g-10;return null}
+const bySym=t=>{t=String(t||'').trim().toLowerCase().replace(/\s+/g,'');if(t==='sulphur')t='sulfur';if(t==='aluminium')t='aluminum';if(t==='caesium')t='cesium';return EL.find(e=>e&&(e.name.toLowerCase()===t||e.sym.toLowerCase()===t))||null};
+const numv=v=>{const t=String(v==null?'':v).trim();return /^\d+$/.test(t)?parseInt(t,10):NaN};
+const massLong=e=>e.rad?`${e.m} — mass number of its longest-lived isotope (no stable isotopes, so no average)`:`${e.m} u (weighted average of its isotopes)`;
+
+/* ================= state ================= */
+const KEY='periodic-explorer-v1';
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+const shuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function m1Set(seed,mode){const r=rng(seed+7),n=mode===30?7:10;const others=shuf([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,20],r).slice(0,n-2);return shuf([18,19,...others],r)}
+const DEF=()=>{const seed=Math.floor(Math.random()*1e9)+1;return{v:1,view:'m1',mode:40,level:2,still:false,dock:true,seed,mc:{},txt:{},
+ m1:{stage:0,slots:[[null,null,null,null,null],[]],pool:[shuf([1,2,3,4,5],rng(seed)),[]],ok:[false,false],msg:['',''],set2:null},
+ m2:{g1:false,cfg:false,p3:false,lv:{},lvOk:false,ch:{z:null,g:'',p:'',ok:0,n:0,first:0,tried:false,msg:'',done:[]}},
+ m3:{cls:null,found:[],stairMsg:'',bins:{},binMsg:'',binOk:false,cmp:{},cmpOk:false,cmpMsg:'',region:null,regOk:false,regMsg:''},
+ m4:{fam:null,fq:{},fqv:{},match:{},matchOk:false,matchMsg:''},
+ m5:{seen:[],cur:3,cl:{},clRes:{},clOk:false,x2z:null,x2:{},x2Res:{},x2Ok:false},
+ m6:{a:{},res:{},hint:{},first:{}},
+ ext:{hl:'p2'}}};
+let S=DEF();
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1){const d=DEF();for(const k of Object.keys(d))if(o[k]!==undefined)d[k]=(typeof d[k]==='object'&&d[k]&&!Array.isArray(d[k]))?Object.assign(d[k],o[k]):o[k];S=d}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function ensureM1(){if(S.m1.ok[1]&&S.m1.set2)return;if(!S.m1.set2||S.m1.set2.length!==(S.mode===30?7:10)){S.m1.set2=m1Set(S.seed,S.mode);S.m1.slots[1]=S.m1.set2.map(()=>null);S.m1.pool[1]=S.m1.set2.slice();S.m1.ok[1]=false;S.m1.msg[1]=''}}
+ensureM1();
+const L=()=>S.level;
+
+/* ================= vocabulary ================= */
+const TERMS={
+ an:'Atomic number: the number of protons in the nucleus of an atom. Every element has its own unique atomic number.',
+ aam:'Average atomic mass: the weighted average mass of all the naturally occurring isotopes of an element, in atomic mass units (u). It is not the mass number of any single atom.',
+ group:'Group: a vertical column of the periodic table (numbered 1–18). Elements in a group often have similar chemical properties.',
+ period:'Period: a horizontal row of the periodic table (numbered 1–7). For neutral ground-state atoms, the period number is the highest occupied principal energy level.',
+ family:'Family: a set of elements with similar properties, such as the halogens (Group 17). Many families match a group.',
+ metal:'Metal: an element that is usually shiny, malleable, ductile, and a good conductor of heat and electricity. Metals tend to lose electrons.',
+ nonmetal:'Nonmetal: an element that is usually a poor conductor; nonmetals can be gases, a liquid (bromine), or brittle solids.',
+ metalloid:'Metalloid: an element with properties between those of metals and nonmetals. Many are semiconductors. They sit along the staircase line.',
+ valence:'Valence electrons: the electrons in the outermost occupied energy level of an atom. They determine much of an element’s chemical behavior.',
+ level:'Principal energy level (shell): a region around the nucleus where electrons are found. Level 1 is closest to the nucleus.',
+ semi:'Semiconductor: a material that conducts electricity better than an insulator but worse than a metal. Silicon is the classic example.',
+ malleable:'Malleable: can be hammered or rolled into thin sheets without breaking.',
+ ductile:'Ductile: can be drawn out into a wire.',
+ ion:'Ion: an atom that has gained or lost electrons and therefore has an electric charge.',
+ trans:'Transition metals: the elements in Groups 3–12 (the d-block). They often form ions with more than one possible charge.',
+ ie:'First ionization energy: the energy needed to remove the most loosely held electron from a neutral gaseous atom.',
+ radius:'Atomic radius: a measure of the size of an atom, from the nucleus to the outer edge of its electron cloud.',
+ config:'Electron configuration (shell form): the number of electrons in each energy level, written like 2-8-1 for sodium.'};
+const T=(k,w)=>`<button class="term" type="button" data-term="${k}">${w}</button>`;
+
+/* ================= atom model ================= */
+function bohr(z,opt={}){const e=EL[z],sh=shells(z),A=ISO_A[z],n=A-z,lbl=opt.hide?'Unknown atom':e.name;
+  let s=`<svg class="atom" viewBox="0 0 200 200" role="img" aria-label="${esc(lbl)}: ${opt.hide?'':z+' protons, '+n+' neutrons, '}electrons arranged ${sh.join('-')}">`;
+  sh.forEach((c,k)=>{const r=36+k*17;s+=`<circle class="shell" cx="100" cy="100" r="${r}"/>`});
+  const tot=z+n,pr=Math.max(2.2,5.2-tot*.075);
+  const seq=[];let pp=z,nn=n;for(let i=0;i<tot;i++){if(pp>0&&(nn===0||(i%2===0))){seq.push(1);pp--}else{seq.push(0);nn--}}
+  seq.forEach((t,i)=>{const a=i*2.39996,rr=Math.sqrt(i+.5)*pr*1.05;s+=`<circle cx="${(100+rr*Math.cos(a)).toFixed(1)}" cy="${(100+rr*Math.sin(a)).toFixed(1)}" r="${pr}" fill="${t?'var(--pro)':'var(--neu)'}" stroke="var(--particle-edge)" stroke-width=".6"/>`});
+  sh.forEach((c,k)=>{const r=36+k*17;for(let j=0;j<c;j++){const a=-PI/2+j*2*PI/c+k*.35;s+=`<circle cx="${(100+r*Math.cos(a)).toFixed(1)}" cy="${(100+r*Math.sin(a)).toFixed(1)}" r="4.2" fill="var(--ele)" stroke="var(--particle-edge)" stroke-width="1"/>`}});
+  return s+'</svg>'}
+const modelCard=(z,opt={})=>{const e=EL[z],A=ISO_A[z];return`<div class="model"><div class="stage">${bohr(z,opt)}</div>${opt.hide?`<b class="mono">? · ${cfg(z)}</b>`:`<b>${e.name}</b><span class="small muted">${cfg(z)} · ${shells(z).length} occupied level${shells(z).length>1?'s':''}</span><span class="caption"><span class="dot p"></span>${z} p⁺ <span class="dot n"></span>${A-z} n⁰ (${e.sym}-${A}) <span class="dot e"></span>${z} e⁻</span>`}</div>`};
+const PLEG=`<div class="legend"><span><i class="dot p"></i>Proton (+1)</span><span><i class="dot n"></i>Neutron (0)</span><span><i class="dot e"></i>Electron (−1)</span><span class="caption">Models show the most common isotope; other isotopes have different neutron numbers.</span></div>`;
+
+/* ================= periodic table dock ================= */
+const PT={hl:null,ov:'none',sel:null,cmp:[],cmpOn:false,task:null,mark:new Set(),stair:false};
+const OVS=[['none','Plain'],['mass','Average mass'],['class','Metals · nonmetals · metalloids'],['family','Families'],['valence','Valence e⁻'],['config','Shells (1–20)']];
+const groupSet=g=>EL.filter(e=>e&&e.g===g).map(e=>e.z);
+const periodSet=p=>EL.filter(e=>e&&e.p===p).map(e=>e.z);
+const famSet=f=>EL.filter(e=>e&&e.f===f).map(e=>e.z);
+const clsSet=c=>EL.filter(e=>e&&e.cls===c).map(e=>e.z);
+function hl(type,val,set,label){PT.hl={type,val,set:new Set(set),label};ptPaint()}
+function clearHl(){PT.hl=null;ptPaint()}
+function stairEdges(){const at=(p,g)=>EL.find(e=>e&&e.p===p&&e.g===g);const t=new Set(),r=new Set();
+  EL.forEach(e=>{if(!e||e.g==null||e.g<13||e.cls!=='metal')return;const R=at(e.p,e.g+1),U=at(e.p-1,e.g);
+    if(R&&(R.cls==='non'||R.cls==='mtd'))r.add(e.z);if(U&&(U.cls==='non'||U.cls==='mtd'))t.add(e.z)});return{t,r}}
+const STAIR=stairEdges();
+function ptBuild(){let h='<span></span>';for(let g=1;g<=18;g++)h+=`<button class="gh" data-g="${g}" aria-pressed="false" aria-label="Highlight group ${g}" style="grid-row:1;grid-column:${g+1}">${g}</button>`;
+  for(let p=1;p<=7;p++)h+=`<button class="ph" data-p="${p}" aria-pressed="false" aria-label="Highlight period ${p}" style="grid-row:${p+1};grid-column:1">${p}</button>`;
+  EL.forEach(e=>{if(!e)return;let row,col;if(e.g){row=e.p+1;col=e.g+1}else{row=e.p===6?10:11;col=(e.z-(e.p===6?57:89))+4}
+    h+=`<button class="tile" data-z="${e.z}" data-c="${e.cls}" data-f="${e.f}" style="grid-row:${row};grid-column:${col}" aria-label="${e.name}, atomic number ${e.z}" title="${e.name}"><span class="z">${e.z}</span><span class="s">${e.sym}</span><span class="x"></span></button>`});
+  h+=`<button class="tile fl" data-fl="lan" style="grid-row:7;grid-column:4" aria-label="Lanthanides, atomic numbers 57 to 71, shown in the separate row below">57–71</button><button class="tile fl" data-fl="act" style="grid-row:8;grid-column:4" aria-label="Actinides, atomic numbers 89 to 103, shown in the separate row below">89–103</button>`;
+  h+=`<div class="gap" style="grid-row:9"></div><div class="flab" style="grid-row:10">Lanthanides ↑ Period 6</div><div class="flab" style="grid-row:11">Actinides ↑ Period 7</div>`;
+  $('#pt').innerHTML=h;$('#ovs').innerHTML=OVS.map(([k,t])=>`<button data-ov="${k}" aria-pressed="false">${t}</button>`).join('');
+  EL.forEach(e=>{if(!e)return;const t=$(`.tile[data-z="${e.z}"]`);if(STAIR.t.has(e.z))t.classList.add('st-t');if(STAIR.r.has(e.z))t.classList.add('st-r')})}
+function ptPaint(){const pt=$('#pt');pt.dataset.ov=PT.ov;pt.classList.toggle('hasHl',!!PT.hl);pt.classList.toggle('stair',PT.stair);
+  $$('.tile[data-z]',pt).forEach(t=>{const z=+t.dataset.z,e=EL[z];t.classList.toggle('hl',!!(PT.hl&&PT.hl.set.has(z)));t.classList.toggle('sel',PT.sel===z&&!PT.cmpOn);
+    const ci=PT.cmp.indexOf(z);t.classList.toggle('cmp',PT.cmpOn&&ci>=0);if(ci>=0)t.dataset.cmp=ci+1;t.classList.toggle('found',PT.mark.has(z));
+    let x='';if(PT.ov==='mass')x=e.m;else if(PT.ov==='valence'){const v=val(z);x=v==null?'':v+' e⁻'}else if(PT.ov==='config')x=cfg(z)||'';t.querySelector('.x').textContent=x});
+  $$('.tile.fl',pt).forEach(t=>t.classList.toggle('hl',!!(PT.hl&&PT.hl.type==='fl'&&PT.hl.val===t.dataset.fl)));
+  $$('.gh',pt).forEach(b=>b.setAttribute('aria-pressed',String(!!(PT.hl&&PT.hl.type==='group'&&PT.hl.val===+b.dataset.g))));
+  $$('.ph',pt).forEach(b=>b.setAttribute('aria-pressed',String(!!(PT.hl&&PT.hl.type==='period'&&PT.hl.val===+b.dataset.p))));
+  $$('#ovs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ov===PT.ov)));
+  $('#pthl').innerHTML=PT.hl?`<b>Highlighting:</b> ${PT.hl.label}`:'<span class="muted">No highlight. Click a group number (top) or period number (left).</span>';
+  let lg='';if(PT.ov==='class')lg=[['metal','Metal'],['non','Nonmetal'],['mtd','Metalloid (dashed)'],['unk','Not established (synthetic)']].map(([k,t])=>`<span><i class="sw ${k}" style="--fc:var(--c-${k})"></i>${t}</span>`).join('')+(PT.stair?'<span>▬ staircase line</span>':'');
+  else if(PT.ov==='family')lg=Object.keys(FAMS).map(k=>`<span><i class="sw" style="--fc:var(--f-${k})"></i>${FAMS[k]}</span>`).join('');
+  else if(PT.ov==='mass')lg='<span class="caption">Average atomic mass (u). Values in [brackets] are mass numbers of the longest-lived isotope of elements with no stable isotopes.</span>';
+  else if(PT.ov==='valence')lg='<span class="caption">Valence electrons shown for main-group elements (Groups 1, 2, 13–18). Transition and inner transition elements don’t follow this simple rule.</span>';
+  else if(PT.ov==='config')lg='<span class="caption">Shell electron configurations for neutral atoms of elements 1–20.</span>';
+  $('#ptleg').innerHTML=lg;$('#cmpBtn').setAttribute('aria-pressed',String(PT.cmpOn));$('#cmpBtn').textContent='Compare: '+(PT.cmpOn?'on':'off');
+  info()}
+function info(){const box=$('#info');
+  if(PT.cmpOn){if(!PT.cmp.length){box.innerHTML='<h3>Compare elements</h3><p class="small muted">Click up to four elements on the table to compare them side by side.</p>';return}
+    const rows=[['Atomic number',e=>e.z],['Avg. atomic mass',e=>e.m],['Group',e=>e.g||'f-block'],['Period',e=>e.p],['Classification',e=>CLS[e.cls]],['Family',e=>FAMS[e.f]],['Valence e⁻',e=>val(e.z)??'—'],['Shells',e=>cfg(e.z)||'—']];
+    box.innerHTML=`<div class="row" style="justify-content:space-between"><h3>Compare</h3><button class="btn ghost sm" id="cmpClr">Clear</button></div><div class="tablewrap"><table class="small"><thead><tr><th></th>${PT.cmp.map(z=>`<th>${EL[z].sym}</th>`).join('')}</tr></thead><tbody>${rows.map(([k,f])=>`<tr><th style="text-align:left">${k}</th>${PT.cmp.map(z=>`<td>${f(EL[z])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="caption">Look for what stays the same within a group and what changes across a period.</p>`;return}
+  const z=PT.sel;if(!z){box.innerHTML=`<h3>Element panel</h3><p class="small muted">Click any element on the table to see its atomic number, symbol, name, average atomic mass, group, period, classification, family, and (for elements 1–20) a simplified atom model.</p>`;return}
+  const e=EL[z],v=val(z),syn=z>=104;
+  box.innerHTML=`<div class="big"><div class="sq"><span class="z">${z}</span><span class="s">${e.sym}</span><span class="m">${e.m}</span></div><div><h3>${e.name}</h3><p class="small muted">${CLS[e.cls]} · ${FAM[e.f]}${syn?' (expected)':''}</p></div></div>
+  <dl class="kv"><dt>Element name</dt><dd>${e.name}</dd><dt>Chemical symbol</dt><dd>${e.sym}</dd><dt>Atomic number</dt><dd>${z}</dd><dt>Average atomic mass</dt><dd>${massLong(e)}</dd>
+  <dt>Group</dt><dd>${e.g?e.g:'None: f-block (inner transition) row'}</dd><dt>Period</dt><dd>${e.p}</dd><dt>Classification</dt><dd>${CLS[e.cls]}${syn?' (only a few atoms ever made)':''}</dd><dt>Element family</dt><dd>${FAM[e.f]}${syn?' — properties not yet established':''}</dd>
+  <dt>Protons</dt><dd>${z}</dd><dt>Electrons (neutral atom)</dt><dd>${z}</dd><dt>Shell configuration</dt><dd>${cfg(z)||'<span class="muted">shown for elements 1–20 in this lab</span>'}</dd>
+  <dt>Valence electrons</dt><dd>${v!=null?v+(syn?' (predicted)':''):'<span class="muted">no simple rule (transition / inner transition element)</span>'}</dd></dl>
+  ${BORDER[z]?`<p class="note small">${BORDER[z]}</p>`:''}${z===1?'<p class="note small">Hydrogen sits in Group 1 but is <b>not</b> an alkali metal. It is a nonmetal with unique properties.</p>':''}
+  ${z<=20?`<div class="stage">${bohr(z)}</div><p class="caption"><span class="dot p"></span>${z} p⁺ <span class="dot n"></span>${ISO_A[z]-z} n⁰ in ${e.sym}-${ISO_A[z]} (most common isotope) <span class="dot e"></span>${z} e⁻</p>`:''}`}
+function ptClick(z){if(PT.task){PT.sel=z;const r=PT.task(z);ptPaint();return r}
+  if(PT.cmpOn){const i=PT.cmp.indexOf(z);if(i>=0)PT.cmp.splice(i,1);else{if(PT.cmp.length>=4)PT.cmp.shift();PT.cmp.push(z)}}else PT.sel=z;ptPaint()}
+$('#dock').addEventListener('click',e=>{const t=e.target.closest('[data-z]');if(t&&t.closest('#pt')){ptClick(+t.dataset.z);return}
+  const g=e.target.closest('[data-g]');if(g){const n=+g.dataset.g;if(PT.hl&&PT.hl.type==='group'&&PT.hl.val===n)clearHl();else hl('group',n,groupSet(n),`Group ${n}, a vertical column (${groupSet(n).map(z=>EL[z].sym).join(', ')})`);return}
+  const p=e.target.closest('[data-p]');if(p){const n=+p.dataset.p;if(PT.hl&&PT.hl.type==='period'&&PT.hl.val===n)clearHl();else hl('period',n,periodSet(n),`Period ${n}, a horizontal row of ${periodSet(n).length} elements${n>=6?' (including the '+(n===6?'lanthanides':'actinides')+' row shown below)':''}`);return}
+  const f=e.target.closest('[data-fl]');if(f){const k=f.dataset.fl;hl('fl',k,famSet(k),k==='lan'?'Lanthanides (57–71), part of Period 6, pulled out below to keep the table narrow':'Actinides (89–103), part of Period 7, pulled out below to keep the table narrow');return}
+  const o=e.target.closest('[data-ov]');if(o){PT.ov=o.dataset.ov;ptPaint();return}
+  if(e.target.closest('#cmpClr')){PT.cmp=[];ptPaint();return}});
+$('#cmpBtn').onclick=()=>{PT.cmpOn=!PT.cmpOn;if(PT.cmpOn&&PT.sel&&!PT.cmp.length)PT.cmp=[PT.sel];ptPaint()};
+$('#clrBtn').onclick=()=>{clearHl()};
+const applyDock=()=>{$('#dock').classList.toggle('min',!S.dock);$('#dockBtn').textContent=S.dock?'Hide table':'Show table';$('#dockBtn').setAttribute('aria-expanded',String(S.dock))};
+$('#dockBtn').onclick=()=>{S.dock=!S.dock;save();applyDock()};
+function toTable(){if(!S.dock){S.dock=true;save();applyDock()}const d=$('#dock');if(d.scrollIntoView)d.scrollIntoView({block:'start',behavior:S.still?'auto':'smooth'})}
+
+/* ================= shared UI helpers ================= */
+const ord=(id,n)=>{let h=S.seed;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return shuf([...Array(n).keys()],rng(h))};
+const REG={};
+function mc(id,q){REG[id]=q;const st=S.mc[id]||{},done=st.ok;const o=ord(id,q.o.length);
+  return`<fieldset class="mc" id="mc-${id}"><legend>${q.q}</legend>${o.map(j=>`<label class="opt"><input type="radio" name="mc-${id}" value="${j}" ${st.pick===j?'checked':''} ${done?'disabled':''}><span>${q.o[j][0]}</span></label>`).join('')}
+  <div class="row"><button class="btn sm" data-mc="${id}" ${done?'disabled':''}>Check</button>${q.h&&!done?hintBtn('mc-'+id,q.h):''}<span class="fb ${st.pick==null?'':done?'ok':'no'}">${st.pick==null?'':done?'✓ Correct':'✗ Not yet'}</span></div>
+  ${st.pick!=null?`<p class="small">${done?(q.exp||q.o[st.pick][2]||''):(q.o[st.pick][2]||'Try again.')}</p>`:''}</fieldset>`}
+const mcOK=(...ids)=>ids.every(i=>S.mc[i]&&S.mc[i].ok);
+function hintBtn(id,h){const open=L()===1;return`<button class="btn ghost sm" data-hint="${id}" aria-expanded="${open}">Hint</button><span class="hint small" id="h-${id}" ${open?'':'hidden'}>${h}</span>`}
+const starter=t=>L()<=2?`<p class="starter">Sentence starter: “${t}”</p>`:'';
+const refl=(id,prompt,st)=>`<label class="fld" style="color:var(--ink)"><span><b>${prompt}</b></span>${starter(st)}<textarea data-txt="${id}" placeholder="Type your thinking…">${esc(S.txt[id]||'')}</textarea></label>`;
+const pro=(id,prompt)=>L()===4?`<div class="card alt"><p class="eyebrow">Proficient extension</p>${refl(id,prompt,'')}</div>`:'';
+const sayBtn=`<button class="btn ghost sm" data-say aria-label="Read this module aloud">🔊 Read aloud</button>`;
+const head=(k,eb,title,intro,reset=true)=>`<div class="shead"><div class="t"><p class="eyebrow">${eb}</p><h2>${title}</h2><p class="muted say">${intro}</p></div><div class="row">${sayBtn}${reset?`<button class="btn ghost sm" data-reset="${k}">Reset</button>`:''}</div></div>`;
+const ecard=(z,extra='',showMass=true)=>{const e=EL[z];return`<button class="ecard ${extra}" data-card="${z}" aria-pressed="${pick===String(z)}" aria-label="${e.name}, atomic number ${z}${showMass?', average atomic mass '+e.m:''}"><span class="z">${z}</span><span class="s">${e.sym}</span><span class="nm">${e.name}</span>${showMass?`<span class="m">${e.m}</span>`:''}</button>`};
+
+/* drag & drop: tap a card then tap a zone, or drag with mouse / finger */
+let pick=null,drag=null,suppress=false,onDrop=null;
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-card]');if(!c||c.disabled||!onDrop)return;drag={id:c.dataset.card,x:e.clientX,y:e.clientY,el:c,on:false,g:null}});
+document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;drag.on=true;drag.g=drag.el.cloneNode(true);drag.g.classList.add('dragghost');document.body.appendChild(drag.g)}
+  drag.g.style.left=e.clientX+'px';drag.g.style.top=e.clientY+'px';$$('.zone.over').forEach(z=>z.classList.remove('over'));const z=document.elementFromPoint(e.clientX,e.clientY);const zn=z&&z.closest('[data-zone]');if(zn)zn.classList.add('over')});
+document.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(!d.on)return;d.g.remove();suppress=true;setTimeout(()=>suppress=false,0);
+  const z=document.elementFromPoint(e.clientX,e.clientY),zn=z&&z.closest('[data-zone]');pick=null;if(zn&&onDrop)onDrop(d.id,zn.dataset.zone);else show(S.view)});
+document.addEventListener('pointercancel',()=>{if(drag&&drag.g)drag.g.remove();drag=null});
+
+/* ================= Module 1 ================= */
+const M1Q={
+ d1:{q:'Look at your first row (H → B). What pattern do you notice in the atomic numbers?',o:[['Each atomic number is exactly 1 more than the one before it.',1],['The atomic numbers go up by 2 each time.',0,'Check again: H is 1, He is 2, Li is 3… the step is 1.'],['The atomic numbers are in random order.',0,'Once the cards are in order, the numbers follow a clear pattern.'],['The atomic numbers get smaller.',0,'In the order you built, the numbers increase.']],exp:'Each element has an atomic number exactly one greater than the element before it. No numbers are skipped.'},
+ d2:{q:'What happens to atomic number as you move from left to right across a row of the periodic table?',o:[['It increases by one from each element to the next.',1],['It decreases.',0,'Check the table above: Li (3) is on the left, Ne (10) on the right.'],['It stays the same.',0,'Every element has a different atomic number.'],['It depends on the element’s mass.',0,'Atomic number doesn’t depend on mass. It is a count of protons.']],exp:'Atomic number increases by one from each element to the next, left to right and then row by row.'},
+ d3:{q:'In your second set, find argon (Ar) and potassium (K). What does their order tell you?',o:[['The table is ordered by atomic number, even where atomic mass is out of order.',1],['The table is ordered by atomic mass.',0,'If it were, potassium (39.098) would come before argon (39.948). It doesn’t.'],['Argon is in the wrong place on the periodic table.',0,'Argon is placed correctly, by its atomic number (18).'],['Potassium goes first because it is a metal.',0,'Position doesn’t depend on being a metal. Look at the atomic numbers.']],exp:'Argon (Z = 18) has a larger average mass than potassium (Z = 19), but comes first. The modern table is ordered by atomic number, not atomic mass.'},
+ d4:{q:'What does an element’s atomic number tell us about its atoms?',o:[['The number of protons in the nucleus.',1],['The number of neutrons in the nucleus.',0,'Neutron number can vary between atoms of the same element (isotopes).'],['The total number of protons and neutrons.',0,'That is the mass number of one isotope.'],['How heavy the atom is.',0,'Mass depends on protons and neutrons; atomic number counts only protons.']],exp:'Atomic number = the number of protons. Change the proton number and you have a different element.'},
+ c:{q:'Which element comes immediately after oxygen (atomic number 8)?',o:[['Carbon',0,'Carbon is atomic number 6. It comes before oxygen.'],['Nitrogen',0,'Nitrogen is atomic number 7, just before oxygen.'],['Fluorine',1],['Neon',0,'Neon is atomic number 10, two places after oxygen.']],exp:'Fluorine has atomic number 9, one more than oxygen’s 8, so it comes next.'}};
+function m1Stage(i){const set=i===0?[1,2,3,4,5]:S.m1.set2,slots=S.m1.slots[i],pool=S.m1.pool[i],ok=S.m1.ok[i],lock=i===1&&!S.m1.ok[0];
+  return`<div class="card ${lock?'lock':''}" id="m1s${i}"><div class="row" style="justify-content:space-between"><h3>${i===0?'Set 1: five elements':`Set 2: ${set.length} elements`}</h3>${ok?'<span class="badge ok">Ordered ✓</span>':''}</div>
+  ${lock?'<p class="muted">Finish Set 1 first.</p>':`<p class="small">${i===0?'Put these elements in the order they appear on the periodic table: position 1 first. Drag a card into a slot, or tap a card and then tap a slot.':'Now a harder set, with gaps in the numbers. Order them the same way. Watch the masses!'}</p>
+  <div class="pool" data-zone="pool${i}" aria-label="Card pool">${pool.map(z=>ecard(z)).join('')||'<span class="caption">All cards placed.</span>'}</div>
+  <div class="slots">${slots.map((z,j)=>`<div class="zone" data-zone="s${i}-${j}" role="button" tabindex="0" aria-label="Position ${j+1}${z?': '+EL[z].name:''}"><span class="zl">Position ${j+1}</span>${z?ecard(z,ok?'ok':''):''}</div>`).join('')}</div>
+  <div class="row"><button class="btn" data-m1chk="${i}" ${ok?'disabled':''}>Check order</button>${!ok?hintBtn('m1h'+i,'Find the number that goes up by exactly one from each element to the next. It isn’t the mass.'):''}</div>
+  <p class="fb ${ok?'ok':S.m1.msg[i]?'no':''}" aria-live="polite">${S.m1.msg[i]}</p>`}</div>`}
+VIEWS={};
+VIEWS.m1=[()=>head('m1','Module 1 · '+mins('m1')+' minutes','How are the elements arranged?','Below are shuffled element cards. Each one shows the atomic number (top left), symbol, name, and average atomic mass. Your job: figure out the rule the periodic table uses to put them in order.')+
+ `<div class="grid2">${m1Stage(0)}${m1Stage(1)}</div>
+ ${S.m1.ok[1]?`<div class="card"><h3>What did you discover?</h3><div class="grid2">${mc('m1d1',M1Q.d1)}${mc('m1d2',M1Q.d2)}${mc('m1d3',M1Q.d3)}${mc('m1d4',M1Q.d4)}</div>
+   ${refl('m1why','Why is atomic number important?','Atomic number is important because…')}</div>`:''}
+ ${mcOK('m1d1','m1d2','m1d3','m1d4')?`<div class="keyidea"><p><b>Scientific explanation:</b> The modern periodic table is arranged in order of <b>increasing ${T('an','atomic number')}</b>. Atomic number equals the number of protons in an atom’s nucleus, and each element has its own unique atomic number.</p></div>
+   <div class="note mis small"><b>Misconception:</b> “Elements are arranged by increasing atomic mass.” Not on the modern table. Argon (39.948) comes before potassium (39.098) because argon has 18 protons and potassium has 19. The ${T('aam','average atomic mass')} is a weighted average of isotopes, not the mass of every atom.</div>
+   <div class="card">${mc('m1c',M1Q.c)}</div>`:''}
+ ${DONE.m1()?nextBtn('m2'):''}`,
+ ()=>{onDrop=(id,zone)=>{const z=+id;const m=/^(pool|s)(\d)(?:-(\d+))?$/.exec(zone);if(!m)return;const i=+m[2];if(S.m1.ok[i])return;const slots=S.m1.slots[i],pool=S.m1.pool[i];
+   if(!slots.includes(z)&&!pool.includes(z))return;const from=slots.indexOf(z);if(from>=0)slots[from]=null;else pool.splice(pool.indexOf(z),1);
+   if(m[1]==='pool')pool.push(z);else{const j=+m[3];if(slots[j]!=null){if(from>=0)slots[from]=slots[j];else pool.push(slots[j])}slots[j]=z}
+   S.m1.msg[i]='';pick=null;save();show('m1')}}];
+function m1Check(i){const slots=S.m1.slots[i];if(slots.some(z=>z==null)){S.m1.msg[i]='Fill every position first.';return}
+  const sorted=slots.slice().sort((a,b)=>a-b);if(slots.every((z,j)=>z===sorted[j])){S.m1.ok[i]=true;S.m1.msg[i]=i===0?'✓ Correct! The atomic numbers go 1, 2, 3, 4, 5.':'✓ Correct! You ordered them by atomic number, even where the masses were out of order.';PT.ov='none';hl('set',0,slots,'The elements you just ordered');return}
+  const byMass=slots.slice().sort((a,b)=>parseFloat(EL[a].m)-parseFloat(EL[b].m));
+  if(i===1&&slots.every((z,j)=>z===byMass[j])){S.m1.msg[i]='✗ You ordered them by average atomic mass. Look closely at argon and potassium: on the real table, argon comes first. Which number puts it first?';return}
+  const right=slots.filter((z,j)=>z===sorted[j]).length;S.m1.msg[i]=`✗ ${right} of ${slots.length} cards are in the right position. ${i===1&&slots.indexOf(19)>=0&&slots.indexOf(18)>slots.indexOf(19)?'Check argon (Ar) and potassium (K): which number decides the order? ':''}Look for the number that always increases.`}
+
+/* ================= Module 2 ================= */
+const M2Q={
+ a:{q:'Group 1 is highlighted (Li, Na, K, Rb, Cs, Fr). What do these elements have in common?',h:'Open the electron configurations of Li, Na, and K. Look at the last number in each.',o:[['Each atom has one valence electron.',1],['They all have the same number of energy levels.',0,'Li has 2 levels, Na has 3, K has 4. The number of levels changes down a group.'],['They all have about the same atomic mass.',0,'Masses range from 6.94 (Li) to 223 (Fr).'],['They are all nonmetal gases.',0,'Lithium through francium are all reactive metals.']],exp:'Each Group 1 atom has one electron in its outermost level. That shared arrangement is why they behave alike.'},
+ b:{q:'Why is lithium in Period 2, sodium in Period 3, and potassium in Period 4?',o:[['The period number matches the number of occupied energy levels (the highest occupied level).',1],['The period number equals the number of valence electrons.',0,'All three have 1 valence electron but sit in different periods. That’s a common misconception.'],['The period number equals the number of neutrons.',0,'Neutron numbers are much larger (Na-23 has 12) and vary by isotope.'],['Periods are ordered by when the elements were discovered.',0,'Position comes from atomic structure, not history.']],exp:'For neutral ground-state atoms, period number = highest occupied principal energy level: Li 2-1 (2 levels), Na 2-8-1 (3), K 2-8-8-1 (4).'}};
+const M2POOL=EL.filter(e=>e&&e.z<=56&&e.g).map(e=>e.z);
+const m2N=()=>S.mode===30?3:5;
+function m2Next(){const c=S.m2.ch,r=Math.random;let z;do{z=M2POOL[Math.floor(r()*M2POOL.length)]}while(c.done.includes(z));c.z=z;c.g='';c.p='';c.tried=false;c.msg=''}
+VIEWS.m2=[()=>{const c=S.m2.ch,lv=S.m2.lv;if(!c.z)m2Next();const e=EL[c.z];
+ return head('m2','Module 2 · '+mins('m2')+' minutes','Groups and periods','Group numbers 1–18 run across the top of the table; period numbers 1–7 run down the left side. Investigate what each tells you about an atom.')+
+ `<div class="grid2"><div class="card"><p class="eyebrow">Part A</p><h3>Discover groups</h3>
+   <p class="say">${T('group','Groups')} are <b>vertical columns</b>. Elements in the same group often have similar chemical properties because their outer electron arrangements are similar.</p>
+   <div class="row"><button class="btn" id="g1Btn">Highlight Group 1 on the table</button><button class="btn ghost" id="cfgBtn" aria-pressed="${S.m2.cfg}">${S.m2.cfg?'Hide':'Show'} electron configurations</button></div>
+   ${S.m2.cfg?`<div class="models">${[3,11,19].map(z=>modelCard(z)).join('')}</div>${PLEG}`:''}
+   ${S.m2.g1?mc('m2a',M2Q.a)+'<p class="note small">Hydrogen sits at the top of Group 1 but is <b>not</b> an alkali metal. It is a nonmetal with unique properties.</p>':'<p class="caption">Highlight Group 1 to continue.</p>'}</div>
+ <div class="card"><p class="eyebrow">Part B</p><h3>Discover periods</h3>
+   <p class="say">${T('period','Periods')} are <b>horizontal rows</b>. For neutral atoms in their ground states, the period number indicates the highest occupied principal ${T('level','energy level')}.</p>
+   <div class="row"><button class="btn" id="p3Btn">Highlight Period 3 on the table</button></div>
+   <div class="models">${[3,11,19].map(z=>`<div class="model"><div class="stage">${bohr(z)}</div><b>${EL[z].name}</b><label class="fld">Occupied energy levels<input data-lv="${z}" inputmode="numeric" value="${esc(lv[z]||'')}" class="${S.m2.lvOk?'ok':''}" ${S.m2.lvOk?'disabled':''} aria-label="Occupied energy levels in ${EL[z].name}"></label></div>`).join('')}</div>${PLEG}
+   <div class="row"><button class="btn sm" id="lvBtn" ${S.m2.lvOk?'disabled':''}>Check counts</button><span class="fb ${S.m2.lvOk?'ok':''}" id="lvFb">${S.m2.lvOk?'✓ 2, 3, and 4 occupied levels':''}</span></div>
+   ${S.m2.lvOk?mc('m2b',M2Q.b):''}</div></div>
+ <div class="note mis small"><b>Misconceptions:</b> Groups are <b>vertical</b> columns and periods are <b>horizontal</b> rows (not the other way around). And the period number is <b>not</b> the number of valence electrons. It is the highest occupied energy level.</div>
+ <div class="card"><div class="row" style="justify-content:space-between"><h3>Challenge: name the group and period</h3><span class="badge ${c.ok>=m2N()?'ok':''}">${Math.min(c.ok,m2N())} / ${m2N()} correct</span></div>
+   ${c.ok>=m2N()?`<p class="fb ok">✓ Challenge complete. First-try accuracy: ${c.first} of ${c.n}.</p>`:`<p>Find this element on the table, then enter its group and period.</p>
+   <div class="row" style="align-items:flex-end;gap:16px"><div><p class="caption">Element</p><p style="font:900 2rem var(--display)">${e.name} <span class="muted" style="font-size:1.2rem">(${e.sym})</span></p></div>
+   <label class="fld">Group number<input id="chG" inputmode="numeric" value="${esc(c.g)}" style="max-width:120px"></label><label class="fld">Period number<input id="chP" inputmode="numeric" value="${esc(c.p)}" style="max-width:120px"></label>
+   <button class="btn" id="chBtn">Check</button><button class="btn ghost sm" id="chShow">Show me on the table</button></div>
+   <p class="fb ${/✓/.test(c.msg)?'ok':c.msg?'no':''}" aria-live="polite">${c.msg}</p>${/✓/.test(c.msg)?'<button class="btn" id="chNext">Next element</button>':''}`}</div>
+ ${pro('m2pro','Predict: an element in Period 5 has how many occupied energy levels? Why do two elements in the same group often react alike?')}
+ ${DONE.m2()?nextBtn('m3'):''}`},
+ ()=>{$('#g1Btn').onclick=()=>{S.m2.g1=true;save();hl('group',1,groupSet(1),'Group 1: H (a nonmetal) plus the alkali metals Li, Na, K, Rb, Cs, Fr');show('m2');toTable()};
+  $('#cfgBtn').onclick=()=>{S.m2.cfg=!S.m2.cfg;save();show('m2')};
+  $('#p3Btn').onclick=()=>{S.m2.p3=true;save();hl('period',3,periodSet(3),'Period 3: Na through Ar, all with 3 occupied energy levels');toTable()};
+  $$('[data-lv]').forEach(i=>i.oninput=()=>{S.m2.lv[i.dataset.lv]=i.value;save()});
+  $('#lvBtn').onclick=()=>{const want={3:2,11:3,19:4};const bad=Object.keys(want).filter(z=>numv(S.m2.lv[z])!==want[z]);
+    if(!bad.length){S.m2.lvOk=true;save();show('m2');return}$$('[data-lv]').forEach(i=>i.className=bad.includes(i.dataset.lv)?'no':'ok');$('#lvFb').className='fb no';$('#lvFb').textContent='✗ Count the dashed rings that hold electrons. '+bad.map(z=>EL[z].name).join(', ')+' need another look.'};
+  const c=S.m2.ch;if(c.ok>=m2N())return;
+  const gi=$('#chG'),pi=$('#chP');if(!gi)return;gi.oninput=()=>{c.g=gi.value;save()};pi.oninput=()=>{c.p=pi.value;save()};
+  $('#chShow').onclick=()=>{hl('set',0,[c.z],`${EL[c.z].name}: follow its column up to the group number and its row left to the period number`);toTable()};
+  $('#chBtn').onclick=()=>{if(/✓/.test(c.msg))return;const e=EL[c.z],g=numv(c.g),p=numv(c.p);if(Number.isNaN(g)||Number.isNaN(p)){c.msg='Enter both numbers.';show('m2');return}
+    if(!c.tried){c.n++;c.tried=true;if(g===e.g&&p===e.p)c.first++}
+    if(g===e.g&&p===e.p){c.ok++;c.done.push(c.z);c.msg=`✓ ${e.name} is in Group ${e.g} (column) and Period ${e.p} (row)${val(c.z)!=null&&e.z>2?`. As a main-group element it has ${val(c.z)} valence electron${val(c.z)>1?'s':''}`:''}.`}
+    else if(g===e.p&&p===e.g)c.msg='✗ Looks like you swapped them. Groups are the column numbers across the top; periods are the row numbers down the left side.';
+    else c.msg=`✗ ${g!==e.g?'The group isn’t right; read the number at the top of its column.':''} ${p!==e.p?'The period isn’t right; read the number at the left of its row.':''}`;
+    if(!/✓/.test(c.msg)&&L()===1)hl('set',0,[c.z],`${e.name} is highlighted. Trace up to its group and left to its period.`);
+    save();show('m2')};
+  const nx=$('#chNext');if(nx)nx.onclick=()=>{m2Next();save();clearHl();show('m2')}}];
+
+/* ================= Module 3 ================= */
+const CLSINFO={metal:{t:'Metals',where:'Left side and center of the table (most elements are metals).',p:['Usually good conductors of heat and electricity.',`Typically ${T('malleable','malleable')} and ${T('ductile','ductile')} as solids.`,'Often have shiny surfaces (luster).','All are solids at room temperature except mercury (a liquid).']},
+ non:{t:'Nonmetals',where:'Upper right of the table, plus hydrogen.',p:['Often poor conductors of heat and electricity.','May be gases (O₂, N₂), a liquid (bromine), or brittle solids (sulfur, carbon).','Have a wide range of chemical properties.']},
+ mtd:{t:'Metalloids',where:'Along the staircase boundary between metals and nonmetals.',p:['Have properties between those of metals and nonmetals.',`Many are ${T('semi','semiconductors')}, the basis of computer chips.`,'Common metalloids: B, Si, Ge, As, Sb, Te.']}};
+const M3CARDS=[11,12,13,6,8,16,14,5,29,17];
+const M3CMP={cond:{l:'Electrical conductivity',o:['Excellent conductor','Poor conductor (insulator)','Semiconductor (in between)'],a:{29:0,16:1,14:2}},
+ look:{l:'Appearance',o:['Shiny, reddish-orange','Dull yellow','Shiny, metallic grey'],a:{29:0,16:1,14:2}},
+ phys:{l:'Physical properties (solid)',o:['Malleable and ductile','Brittle, crumbles','Brittle, but shiny'],a:{29:0,16:1,14:2}},
+ loc:{l:'Location on the table',o:['Center (Group 11)','Upper right','On the staircase'],a:{29:0,16:1,14:2}}};
+const regionOf=e=>e.g===18?'g18':e.cls==='metal'?'metal':e.cls==='mtd'?'stair':'upper';
+VIEWS.m3=[()=>{const m=S.m3,ci=m.cls&&CLSINFO[m.cls];
+ return head('m3','Module 3 · '+mins('m3')+' minutes','Metals, nonmetals, and metalloids','Nearly every element can be sorted into one of three classifications. Explore where each kind sits and how they differ.')+
+ `<div class="card"><h3>Classification map</h3><p class="small">Pick a classification to light it up on the table.</p>
+  <div class="chips">${['metal','non','mtd'].map(k=>`<button data-cls="${k}" aria-pressed="${m.cls===k}">${CLSINFO[k].t}</button>`).join('')}<button data-cls="all" aria-pressed="${m.cls==='all'}">All three</button></div>
+  ${ci?`<div class="grid2"><div><p><b>Where:</b> ${ci.where}</p><ul>${ci.p.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="note small">Classification colors on the table: <b style="color:var(--c-metal)">metal</b>, <b style="color:var(--c-non)">nonmetal</b>, <b style="color:var(--c-mtd)">metalloid</b> (dashed border). The element panel also names the classification in words.</div></div>`:''}</div>
+ <div class="grid2"><div class="card"><p class="eyebrow">Investigation A</p><h3>Locate the staircase</h3>
+   <p class="small">The ${T('metalloid','metalloids')} trace a zigzag “staircase” between the metals and nonmetals. <b>Click each of the six common metalloids on the table.</b>${L()<=2?' Start at boron (B, atomic number 5) and step down and to the right.':''}</p>
+   <p><b>${m.found.length} / 6 found:</b> ${m.found.map(z=>`<span class="badge ok">${EL[z].sym}</span>`).join(' ')||'<span class="muted">none yet</span>'}</p>
+   <p class="fb small ${/✓/.test(m.stairMsg)?'ok':m.stairMsg?'no':''}" id="stairMsg" aria-live="polite">${m.stairMsg}</p>
+   <div class="row"><button class="btn ghost sm" id="stairShow" aria-pressed="${PT.stair}">${PT.stair?'Hide':'Show'} staircase line</button><button class="btn ghost sm" id="stairGo">Go to table</button></div>
+   ${m.found.length===6?'<p class="note small">✓ All six found. The thick line on the table separates most metals (left/below) from nonmetals (right/above). Borderline elements such as <b>polonium</b> and <b>astatine</b> are classified differently by different sources.</p>':''}</div>
+ <div class="card"><p class="eyebrow">Investigation C</p><h3>Compare properties</h3><p class="small">Match each property to copper, sulfur, and silicon.</p>
+   <div class="tablewrap cmpgrid"><table class="small"><thead><tr><th></th><th>Copper (Cu)<br><span class="caption">metal</span></th><th>Sulfur (S)<br><span class="caption">nonmetal</span></th><th>Silicon (Si)<br><span class="caption">metalloid</span></th></tr></thead><tbody>
+   ${Object.entries(M3CMP).map(([k,q])=>`<tr><th style="text-align:left">${q.l}</th>${[29,16,14].map(z=>{const v=m.cmp[k+z];const cls=m.cmpOk?'ok':(m.cmpMsg&&v!=null&&v!==''?(+v===q.a[z]?'ok':'no'):'');return`<td><select data-cmp="${k+z}" class="${cls}" ${m.cmpOk?'disabled':''} aria-label="${q.l} of ${EL[z].name}"><option value="">choose…</option>${ord(k+z,3).map(j=>`<option value="${j}" ${v!=null&&v!==''&&+v===j?'selected':''}>${q.o[j]}</option>`).join('')}</select></td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+   <div class="row"><button class="btn sm" id="cmpChk" ${m.cmpOk?'disabled':''}>Check</button><span class="fb ${m.cmpOk?'ok':m.cmpMsg?'no':''}">${m.cmpOk?'✓ All matched':m.cmpMsg}</span></div></div></div>
+ <div class="card"><p class="eyebrow">Investigation B</p><h3>Classify the element</h3><p class="small">Drag each card into the right bin (or tap a card, then tap a bin). Use the table if you need to: find the element and check which side of the staircase it’s on.</p>
+   <div class="pool" data-zone="pool">${M3CARDS.filter(z=>!m.bins[z]).map(z=>ecard(z,'',false)).join('')||'<span class="caption">All cards sorted.</span>'}</div>
+   <div class="bins">${[['metal','Metal'],['non','Nonmetal'],['mtd','Metalloid']].map(([k,t])=>`<div class="zone bin" data-zone="${k}" role="button" tabindex="0" aria-label="${t} bin"><span class="zl">${t}</span><div class="inner">${M3CARDS.filter(z=>m.bins[z]===k).map(z=>ecard(z,m.binMsg?(EL[z].cls===k?'ok':'no'):'',false)).join('')}</div></div>`).join('')}</div>
+   <div class="row"><button class="btn" id="binChk" ${m.binOk?'disabled':''}>Check</button><span class="fb ${m.binOk?'ok':m.binMsg?'no':''}" aria-live="polite">${m.binOk?'✓ All ten classified correctly.':m.binMsg}</span></div></div>
+ <div class="card"><h3>Check for understanding</h3><p>Where are <b>most metals</b> located on the periodic table? Click a region on the map, then check.</p>
+   <div class="mini" role="group" aria-label="Periodic table regions">${miniMap(m.region)}</div>
+   <p class="small">Selected: <b>${{metal:'Left side and center',upper:'Upper right',g18:'Far right column (Group 18)',stair:'The staircase line'}[m.region]||'nothing yet'}</b></p>
+   <div class="row"><button class="btn sm" id="regChk" ${m.regOk||!m.region?'disabled':''}>Check</button><span class="fb ${m.regOk?'ok':m.regMsg?'no':''}">${m.regOk?'✓ Most metals are on the left side and in the center of the table.':m.regMsg}</span></div></div>
+ <div class="note mis small"><b>Misconception:</b> “All metals are on the far left.” Metals fill the left side <b>and</b> the whole center (the transition metals), and even reach into Groups 13–16 below the staircase (Al, Sn, Pb, Bi).</div>
+ ${DONE.m3()?nextBtn('m4'):''}`},
+ ()=>{const m=S.m3;
+  PT.task=m.found.length<6?z=>{const e=EL[z];if(m.found.includes(z)){m.stairMsg=`${e.name} is already found.`}
+    else if(SIX.includes(z)){m.found.push(z);PT.mark.add(z);m.stairMsg=`✓ ${e.name} (${e.sym}) is a metalloid.`;if(m.found.length===6){PT.stair=true;PT.task=null;m.stairMsg='✓ All six metalloids found!'}}
+    else if(z===84||z===85)m.stairMsg=`${e.name} is borderline: sources disagree on how to classify it. It isn’t one of the six common metalloids we’re tracing.`;
+    else m.stairMsg=`✗ ${e.name} is a ${CLS[e.cls].toLowerCase()}.${e.cls==='metal'&&e.g>=13?' It touches the staircase but sits on the metal side.':''}`;save();if(m.found.length===6||SIX.includes(z))show('m3');else{const s=$('#stairMsg');s.textContent=m.stairMsg;s.className='fb small '+(/✓/.test(m.stairMsg)?'ok':'no')}}:null;
+  $$('[data-cls]').forEach(b=>b.onclick=()=>{const k=b.dataset.cls;m.cls=k;PT.ov='class';if(k==='all')clearHl();else hl('class',k,clsSet(k),CLSINFO[k].t+': '+CLSINFO[k].where);save();show('m3')});
+  $('#stairShow').onclick=()=>{PT.stair=!PT.stair;if(PT.stair)PT.ov='class';ptPaint();show('m3')};$('#stairGo').onclick=toTable;
+  $$('[data-cmp]').forEach(s=>s.onchange=()=>{m.cmp[s.dataset.cmp]=s.value;save()});
+  $('#cmpChk').onclick=()=>{let ok=0,tot=0;for(const[k,q]of Object.entries(M3CMP))for(const z of[29,16,14]){tot++;if(m.cmp[k+z]!==''&&m.cmp[k+z]!=null&&+m.cmp[k+z]===q.a[z])ok++}
+    if(ok===tot)m.cmpOk=true;else m.cmpMsg=`✗ ${ok} of ${tot} correct. Red boxes need another look.`;save();show('m3')};
+  onDrop=(id,zone)=>{const z=+id;if(m.binOk||!M3CARDS.includes(z))return;if(zone==='pool')delete m.bins[z];else if(['metal','non','mtd'].includes(zone))m.bins[z]=zone;m.binMsg='';save();show('m3')};
+  $('#binChk').onclick=()=>{const placed=M3CARDS.filter(z=>m.bins[z]);if(placed.length<M3CARDS.length){m.binMsg='Sort all ten cards first.';save();show('m3');return}
+    const wrong=M3CARDS.filter(z=>m.bins[z]!==EL[z].cls);if(!wrong.length){m.binOk=true;m.binMsg=''}else{m.binMsg=`✗ ${wrong.length} card${wrong.length>1?'s are':' is'} in the wrong bin (marked red). ${wrong.includes(13)?'Aluminum touches the staircase but is a metal. ':''}${wrong.some(z=>[5,14].includes(z))?'Boron and silicon sit right on the staircase. ':''}Find each red card on the table to check.`}save();show('m3')};
+  $$('[data-reg]').forEach(b=>b.onclick=()=>{if(m.regOk)return;m.region=b.dataset.reg;m.regMsg='';save();show('m3')});
+  $('#regChk').onclick=()=>{if(m.region==='metal'){m.regOk=true}else m.regMsg={upper:'✗ The upper right holds the nonmetals. Most of the table is metal: look left and center.',g18:'✗ Group 18 is the noble gases, which are nonmetals.',stair:'✗ The staircase holds the metalloids. Metals are on one side of it: which side has more elements?'}[m.region];save();show('m3')}}];
+function miniMap(sel){let h='';for(let p=1;p<=7;p++)for(let g=1;g<=18;g++){const e=EL.find(x=>x&&x.p===p&&x.g===g);if(!e){h+='<i></i>';continue}
+  const r=e.z>=104?(e.g===18?'g18':'metal'):regionOf(e);h+=`<button data-reg="${r}" class="${sel===r?'on':''}" aria-label="${e.name} region" title="${e.sym}"></button>`}return h}
+
+/* ================= Module 4 ================= */
+const FAM5={alk:{t:'Alkali metals',loc:'Group 1 (not hydrogen)',ex:'Lithium, sodium, potassium',p:['One valence electron.','Highly reactive metals (stored under oil!).','Commonly form +1 ions.'],ans:{loc:'g1',val:'1',ion:'+1'},set:()=>groupSet(1).filter(z=>z!==1)},
+ ale:{t:'Alkaline earth metals',loc:'Group 2',ex:'Beryllium, magnesium, calcium',p:['Two valence electrons.','Reactive metals, less so than Group 1.','Commonly form +2 ions.'],ans:{loc:'g2',val:'2',ion:'+2'},set:()=>groupSet(2)},
+ tra:{t:'Transition metals',loc:'Groups 3–12 (the central d-block)',ex:'Iron, copper, nickel',p:['Typically good conductors.','Often form ions with more than one possible charge.','Include many useful industrial metals.','The simple group → valence-electron rule does not apply.'],ans:{loc:'g312',val:'var',ion:'var'},set:()=>EL.filter(e=>e&&e.f==='tra').map(e=>e.z)},
+ hal:{t:'Halogens',loc:'Group 17',ex:'Fluorine, chlorine, bromine, iodine',p:['Seven valence electrons in neutral atoms.','Reactive nonmetals.','Commonly form −1 ions.'],ans:{loc:'g17',val:'7',ion:'-1'},set:()=>groupSet(17)},
+ nob:{t:'Noble gases',loc:'Group 18',ex:'Helium, neon, argon',p:['Full outer electron shells (8, or 2 for helium).','Generally very low reactivity.','Helium has two electrons in its only occupied shell.'],ans:{loc:'g18',val:'8',ion:'none'},set:()=>groupSet(18)}};
+const FQO={loc:{l:'Where is the family?',o:[['g1','Group 1'],['g2','Group 2'],['g312','Groups 3–12'],['g17','Group 17'],['g18','Group 18']]},
+ val:{l:'Valence electron pattern',o:[['1','1 valence electron'],['2','2 valence electrons'],['7','7 valence electrons'],['8','8 (2 for He), a full outer shell'],['var','No simple rule']]},
+ ion:{l:'Typical ion charge',o:[['+1','+1'],['+2','+2'],['-1','−1'],['none','Rarely forms ions'],['var','Varies (more than one charge)']]}};
+const M4Q={h:{q:'Hydrogen sits at the top of Group 1. Is hydrogen an alkali metal?',o:[['No. Hydrogen is a nonmetal with unique properties.',1],['Yes. Every Group 1 element is an alkali metal.',0,'Position alone isn’t enough: hydrogen is a nonmetal gas, unlike the reactive metals below it.'],['Yes, because it has one valence electron.',0,'One valence electron explains the placement, but hydrogen’s properties are those of a nonmetal.']],exp:'Hydrogen has 1 valence electron, so it is placed in Group 1, but it is a nonmetal and is not counted as an alkali metal.'},
+ i:{q:'Are all halogens identical?',o:[['No. They have similar chemical properties but differ: F₂ and Cl₂ are gases, Br₂ is a liquid, and I₂ is a solid at room temperature.',1],['Yes. Elements in a group are identical.',0,'Same group means similar, not identical. Their states of matter alone differ.'],['Yes, because they all have 7 valence electrons.',0,'Shared valence electrons give similar reactions, but size, mass, and physical properties still change down the group.']],exp:'Elements in a group are similar, not identical. Properties change gradually down a group.'}};
+const MSLOTS=[['g1','Group 1'],['g2','Group 2'],['g312','Groups 3–12'],['g17','Group 17'],['g18','Group 18']];
+const MANS={g1:'alk',g2:'ale',g312:'tra',g17:'hal',g18:'nob'};
+VIEWS.m4=[()=>{const m=S.m4,f=m.fam&&FAM5[m.fam],placed=Object.values(m.match);
+ return head('m4','Module 4 · '+mins('m4')+' minutes','Element families','Families are sets of elements with shared properties. Select each family to light it up on the table, then answer the three questions about it.')+
+ `<div class="card"><div class="chips">${Object.entries(FAM5).map(([k,v])=>`<button data-fam="${k}" aria-pressed="${m.fam===k}" class="${m.fq[k]?'done':''}">${v.t}${m.fq[k]?' ✓':''}</button>`).join('')}</div>
+  <p class="small muted">${Object.keys(m.fq).filter(k=>m.fq[k]).length} of 5 families investigated.</p>
+  ${f?`<div class="grid2"><div><h3>${f.t}</h3><p><b>Location:</b> ${f.loc}</p><p><b>Examples:</b> ${f.ex}</p><ul>${f.p.map(x=>`<li>${x}</li>`).join('')}</ul><p class="caption">Compare a few members: turn on <b>Compare</b> above the table and click them.</p></div>
+   <div class="stack">${Object.entries(FQO).map(([q,d])=>{const v=(m.fqv[m.fam]||{})[q]||'';const res=m.fq[m.fam]?'ok':(v&&m.fqv[m.fam]&&m.fqv[m.fam]._c?(v===f.ans[q]?'ok':'no'):'');return`<label class="fld">${d.l}<select data-fq="${q}" class="${res}" ${m.fq[m.fam]?'disabled':''}><option value="">choose…</option>${d.o.map(([k,t])=>`<option value="${k}" ${v===k?'selected':''}>${t}</option>`).join('')}</select></label>`}).join('')}
+   <div class="row"><button class="btn sm" id="fqChk" ${m.fq[m.fam]?'disabled':''}>Check</button><span class="fb ${m.fq[m.fam]?'ok':''}" id="fqFb">${m.fq[m.fam]?'✓ Correct: '+f.t.toLowerCase()+' investigated':''}</span></div></div></div>`:'<p class="muted">Choose a family above.</p>'}</div>
+ <div class="grid2"><div class="card">${mc('m4h',M4Q.h)}</div><div class="card">${mc('m4i',M4Q.i)}</div></div>
+ <div class="card"><h3>Family matching challenge</h3><p class="small">Drag each family name onto its place on the table (or tap a name, then tap a spot).</p>
+  <div class="pool" data-zone="pool">${Object.keys(FAM5).filter(k=>!placed.includes(k)).map(k=>`<button class="chipc" data-card="${k}" aria-pressed="${pick===k}">${FAM5[k].t}</button>`).join('')||'<span class="caption">All names placed.</span>'}</div>
+  <div class="fams">${MSLOTS.map(([s,t])=>{const k=m.match[s];return`<div class="zone" data-zone="${s}" role="button" tabindex="0" aria-label="${t}${k?': '+FAM5[k].t:''}"><span class="zl">${t}</span>${k?`<button class="chipc ${m.matchMsg||m.matchOk?(MANS[s]===k?'ok':'no'):''}" data-card="${k}">${FAM5[k].t}</button>`:''}</div>`}).join('')}</div>
+  <div class="row"><button class="btn" id="matchChk" ${m.matchOk?'disabled':''}>Check</button><span class="fb ${m.matchOk?'ok':m.matchMsg?'no':''}" aria-live="polite">${m.matchOk?'✓ All five families matched.':m.matchMsg}</span></div></div>
+ ${pro('m4pro','Francium is at the bottom of Group 1. Predict its valence electrons, its typical ion charge, and whether it is a metal. Explain using its position.')}
+ ${DONE.m4()?nextBtn('m5'):''}`},
+ ()=>{const m=S.m4;
+  $$('[data-fam]').forEach(b=>b.onclick=()=>{const k=b.dataset.fam;m.fam=k;PT.ov='family';hl('family',k,FAM5[k].set(),`${FAM5[k].t}: ${FAM5[k].loc}`);save();show('m4')});
+  $$('[data-fq]').forEach(s=>s.onchange=()=>{m.fqv[m.fam]=m.fqv[m.fam]||{};m.fqv[m.fam][s.dataset.fq]=s.value;m.fqv[m.fam]._c=false;save()});
+  const fc=$('#fqChk');if(fc)fc.onclick=()=>{const f=FAM5[m.fam],v=m.fqv[m.fam]||{};if(Object.keys(FQO).some(q=>!v[q])){$('#fqFb').className='fb no';$('#fqFb').textContent='Answer all three first.';return}
+    v._c=true;if(Object.keys(FQO).every(q=>v[q]===f.ans[q]))m.fq[m.fam]=true;save();show('m4');if(!m.fq[m.fam]){$('#fqFb').className='fb no';$('#fqFb').textContent='✗ Red answers need another look. Use the highlighted table and the family notes.'}};
+  onDrop=(id,zone)=>{if(m.matchOk||!FAM5[id])return;for(const s in m.match)if(m.match[s]===id)delete m.match[s];if(zone!=='pool'&&MANS[zone])m.match[zone]=id;m.matchMsg='';save();show('m4')};
+  $('#matchChk').onclick=()=>{if(Object.keys(m.match).length<5){m.matchMsg='Place all five family names first.';save();show('m4');return}const w=MSLOTS.filter(([s])=>MANS[s]!==m.match[s]).length;
+    if(!w)m.matchOk=true;else m.matchMsg=`✗ ${w} name${w>1?'s are':' is'} in the wrong spot (red). Drag ${w>1?'them':'it'} somewhere else.`;save();show('m4')}}];
+
+/* ================= Module 5 ================= */
+const M5Q={a:{q:'What happens to the number of valence electrons as you move left to right across Period 2?',o:[['It increases by one for each element.',1],['It decreases by one for each element.',0,'Li has 1 and Ne has 8: look at the direction.'],['It stays the same.',0,'Look at the last number in each configuration.'],['It increases by eight each time.',0,'Eight is the total for neon, not the step.']],exp:'Across Period 2 the valence electrons go 1, 2, 3, … 8, increasing by one for each successive main-group element.'},
+ b:{q:'Compare lithium (2-1), sodium (2-8-1), and potassium (2-8-8-1). What stays the same?',o:[['Each has one valence electron.',1],['Each has the same number of energy levels.',0,'Count the numbers in each configuration: 2, 3, then 4 levels.'],['Each has the same total number of electrons.',0,'Totals are 3, 11, and 19.'],['Each has the same atomic mass.',0,'Their masses differ a lot: 6.94, 22.990, 39.098.']],exp:'All three end in “-1”: one valence electron. That shared outer arrangement is why they react similarly.'},
+ c:{q:'Going down from lithium to sodium to potassium, what changes?',o:[['The number of occupied energy levels increases.',1],['The number of valence electrons increases.',0,'All three have exactly 1 valence electron.'],['The atoms lose their outermost electron.',0,'Neutral atoms keep all their electrons.'],['Nothing changes.',0,'Each step down adds a new occupied energy level.']],exp:'Each step down a group adds one occupied energy level (2 → 3 → 4), which matches the period number.'}};
+const FAMOPT=[['alk','Alkali metal'],['ale','Alkaline earth metal'],['tra','Transition metal'],['post','Post-transition metal'],['mtd','Metalloid'],['non','Other nonmetal'],['hal','Halogen'],['nob','Noble gas']];
+const UFIELDS=[['name','Element name or symbol'],['z','Atomic number'],['p','Period'],['g','Group'],['v','Valence electrons'],['f','Element family']];
+function gradeU(z,a){const e=EL[z],r={};r.name=bySym(a.name)?.z===z;r.z=numv(a.z)===z;r.p=numv(a.p)===e.p;r.g=numv(a.g)===e.g;r.v=numv(a.v)===val(z);r.f=a.f===e.f;return r}
+const UHINT={name:'Add up all the numbers in the configuration. In a neutral atom that total is the atomic number.',z:'Neutral atom: protons = electrons = the sum of the configuration.',p:'Count how many numbers are in the configuration: that’s the number of occupied levels.',g:'For Groups 13–18, group = valence electrons + 10.',v:'The last number in the configuration is the valence electron count.',f:'Which family has this many valence electrons?'};
+function unknownCard(id,z,ans,res,okFlag){return`<div class="grid2"><div class="model"><div class="stage">${bohr(z,{hide:true})}</div><p style="font:700 1.4rem var(--mono)">${cfg(z)}</p><p class="caption">Unknown neutral main-group atom</p></div>
+  <div class="stack"><div class="fields">${UFIELDS.map(([k,l])=>{const c=res[k]===undefined?'':res[k]?'ok':'no';return k==='f'?`<label class="fld">${l}<select data-u="${id}:${k}" class="${c}" ${okFlag?'disabled':''}><option value="">choose…</option>${FAMOPT.map(([v,t])=>`<option value="${v}" ${ans[k]===v?'selected':''}>${t}</option>`).join('')}</select></label>`:`<label class="fld">${l}<input data-u="${id}:${k}" value="${esc(ans[k]||'')}" class="${c}" ${okFlag?'disabled':''} ${k==='name'?'':'inputmode="numeric"'}></label>`}).join('')}</div>
+  <div class="row"><button class="btn" data-uchk="${id}" ${okFlag?'disabled':''}>Check</button>${okFlag?'':hintBtn('u'+id,UHINT.name+' '+UHINT.p+' '+UHINT.v)}</div>
+  <p class="fb ${okFlag?'ok':Object.keys(res).length?'no':''}">${okFlag?`✓ ${EL[z].name}: atomic number ${z}, Period ${EL[z].p}, Group ${EL[z].g}, ${val(z)} valence electron${val(z)>1?'s':''}, ${FAM[EL[z].f].toLowerCase()}.`:Object.keys(res).length?'✗ Red boxes need another look. '+UFIELDS.filter(([k])=>!res[k]).map(([k])=>UHINT[k]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,2).join(' '):''}</p></div></div>`}
+const X2POOL=[3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20];
+VIEWS.m5=[()=>{const m=S.m5;if(S.mode!==30&&!m.x2z)m.x2z=X2POOL[Math.floor(Math.random()*X2POOL.length)];const cur=m.cur;
+ return head('m5','Module 5 · '+mins('m5')+' minutes','Electron configuration patterns','Why do elements in the same group behave alike? Look inside the atoms.')+
+ `<div class="card"><p class="eyebrow">Investigation A</p><h3>Across a period</h3><p class="small">Click each Period 2 element to reveal its shell ${T('config','electron configuration')}.</p>
+  <div class="p2">${[3,4,5,6,7,8,9,10].map(z=>`<button data-p2="${z}" aria-pressed="${cur===z}" class="${m.seen.includes(z)?'done':''}"><b>${EL[z].sym}</b><span>${z}</span></button>`).join('')}</div>
+  <div class="grid2"><div>${modelCard(cur)}${PLEG}</div><div class="tablewrap"><table><thead><tr><th>Element</th><th>Electron configuration</th><th>${T('valence','Valence electrons')}</th></tr></thead><tbody>${[3,4,5,6,7,8,9,10].map(z=>`<tr><td style="text-align:left">${EL[z].name}</td><td>${m.seen.includes(z)?cfg(z):'?'}</td><td>${m.seen.includes(z)?val(z):'?'}</td></tr>`).join('')}</tbody></table></div></div>
+  ${m.seen.length===8?mc('m5a',M5Q.a):`<p class="caption">${m.seen.length} of 8 revealed.</p>`}</div>
+ <div class="card"><p class="eyebrow">Investigation B</p><h3>Down a group</h3><div class="models">${[3,11,19].map(z=>modelCard(z)).join('')}</div>
+  <div class="grid2">${mc('m5b',M5Q.b)}${mc('m5c',M5Q.c)}</div></div>
+ ${mcOK('m5a','m5b','m5c')?`<div class="keyidea"><b>Concept connection:</b> The periodic table’s organization reflects <b>repeating patterns in the electron arrangements</b> of atoms. Same group → same number of valence electrons → similar chemical behavior. Same period → same number of occupied energy levels. These patterns let scientists predict how an element will behave.</div>`:''}
+ <div class="card"><h3>Challenge: identify the unknown atom</h3>${unknownCard('cl',17,m.cl,m.clRes,m.clOk)}</div>
+ ${S.mode!==30&&m.clOk?`<div class="card"><h3>One more unknown</h3>${unknownCard('x2',m.x2z,m.x2,m.x2Res,m.x2Ok)}</div>`:''}
+ <div class="note mis small"><b>Misconception:</b> “All elements follow the same simple valence-electron rule.” The group → valence electron shortcut works for main-group elements (Groups 1, 2, 13–18). Transition metals don’t follow it.</div>
+ ${pro('m5pro','An unknown element has configuration 2-8-8-2. Predict its group, period, family, and one property, and explain how you know.')}
+ ${DONE.m5()?nextBtn('m6'):''}`},
+ ()=>{const m=S.m5;$$('[data-p2]').forEach(b=>b.onclick=()=>{const z=+b.dataset.p2;m.cur=z;if(!m.seen.includes(z))m.seen.push(z);PT.sel=z;hl('period',2,periodSet(2),'Period 2: Li through Ne, each with 2 occupied energy levels');save();show('m5')});
+  $$('[data-u]').forEach(i=>{const[id,k]=i.dataset.u.split(':');const fn=()=>{(id==='cl'?m.cl:m.x2)[k]=i.value;save()};i.oninput=fn;i.onchange=fn});
+  $$('[data-uchk]').forEach(b=>b.onclick=()=>{const id=b.dataset.uchk,z=id==='cl'?17:m.x2z,a=id==='cl'?m.cl:m.x2,r=gradeU(z,a);if(id==='cl'){m.clRes=r;m.clOk=Object.values(r).every(Boolean)}else{m.x2Res=r;m.x2Ok=Object.values(r).every(Boolean)}save();show('m5')})}];
+
+/* ================= Module 6 ================= */
+const FQ=[
+ {t:'mc',q:'Which quantity determines the order of elements on the modern periodic table?',o:[['Atomic number',1],['Average atomic mass',0],['Number of neutrons',0],['Alphabetical order of names',0]],h:'Think back to argon and potassium in Module 1.',e:'The modern table is ordered by increasing atomic number (number of protons). Ordering by mass would put K before Ar.'},
+ {t:'mc',q:'What is the name for a vertical column of the periodic table?',o:[['Group',1],['Period',0],['Row',0],['Energy level',0]],h:'Columns run up and down; their numbers (1–18) are across the top.',e:'A vertical column is a group. Elements in a group often have similar properties.'},
+ {t:'mc',q:'What is the name for a horizontal row of the periodic table?',o:[['Period',1],['Group',0],['Column',0],['Family',0]],h:'Rows run left to right; their numbers (1–7) are down the left side.',e:'A horizontal row is a period.'},
+ {t:'el',q:'An element is located in Group 2, Period 3. Identify the element.',a:12,h:'Period 3 starts with sodium. Group 2 is the second column.',e:'Magnesium (Mg, atomic number 12) is in the second column of the third row.'},
+ {t:'mc',q:'Which category contains elements that generally conduct electricity well?',o:[['Metals',1],['Nonmetals',0],['Metalloids',0],['Noble gases',0]],h:'Copper wire is a clue.',e:'Metals are generally good conductors of heat and electricity. Metalloids are semiconductors; nonmetals are generally poor conductors.'},
+ {t:'mc',q:'Which family occupies Group 17?',o:[['Halogens',1],['Noble gases',0],['Alkali metals',0],['Alkaline earth metals',0]],h:'This family has 7 valence electrons and forms −1 ions.',e:'Group 17 is the halogens: F, Cl, Br, I, At.'},
+ {t:'mc',q:'Which family occupies Group 18?',o:[['Noble gases',1],['Halogens',0],['Transition metals',0],['Alkali metals',0]],h:'This family has full outer shells and almost never reacts.',e:'Group 18 is the noble gases: He, Ne, Ar, Kr, Xe, Rn.'},
+ {t:'mc',q:'Why do lithium and sodium have similar chemical properties?',o:[['Both have one valence electron.',1],['Both have the same number of energy levels.',0],['Both have similar atomic masses.',0],['Both are in the same period.',0]],h:'Compare 2-1 and 2-8-1. What matches?',e:'Li (2-1) and Na (2-8-1) both have one valence electron; same group, similar outer arrangement, similar chemistry.'},
+ {t:'el',q:'An element has three occupied energy levels and six valence electrons. Identify the element.',a:16,h:'Three occupied levels → Period 3. Six valence electrons → Group 16. Its configuration is 2-8-6.',e:'Sulfur (S, atomic number 16): configuration 2-8-6, Period 3, Group 16.'},
+ {t:'multi',q:'An unknown element has atomic number 19. Determine its element name, group, period, and family.',a:19,h:'19 electrons → 2-8-8-1. One valence electron, four occupied levels.',e:'Potassium (K): configuration 2-8-8-1, Group 1, Period 4, alkali metal.'}];
+function gradeQ(i,a){const q=FQ[i];if(q.t==='mc')return a!=null&&a!==''&&q.o[+a][1]===1;if(q.t==='el')return bySym(a)?.z===q.a;
+  a=a||{};const e=EL[q.a];return bySym(a.name)?.z===q.a&&numv(a.g)===e.g&&numv(a.p)===e.p&&a.f===e.f}
+function fqHTML(i){const q=FQ[i],m=S.m6,a=m.a[i],r=m.res[i],lock=r!==undefined;
+  let body='';if(q.t==='mc')body=ord('f'+i,q.o.length).map(j=>`<label class="opt"><input type="radio" name="fq${i}" value="${j}" ${a!=null&&+a===j?'checked':''} ${lock?'disabled':''} data-fqa="${i}"><span>${q.o[j][0]}</span></label>`).join('');
+  else if(q.t==='el')body=`<label class="fld" style="max-width:260px">Element name or symbol<input data-fqa="${i}" value="${esc(a||'')}" ${lock?'disabled':''}></label>`;
+  else{const v=a||{};body=`<div class="fields"><label class="fld">Element<input data-fqm="${i}:name" value="${esc(v.name||'')}" ${lock?'disabled':''}></label><label class="fld">Group<input data-fqm="${i}:g" inputmode="numeric" value="${esc(v.g||'')}" ${lock?'disabled':''}></label><label class="fld">Period<input data-fqm="${i}:p" inputmode="numeric" value="${esc(v.p||'')}" ${lock?'disabled':''}></label><label class="fld">Family<select data-fqm="${i}:f" ${lock?'disabled':''}><option value="">choose…</option>${FAMOPT.map(([k,t])=>`<option value="${k}" ${v.f===k?'selected':''}>${t}</option>`).join('')}</select></label></div>`}
+  return`<div class="fq ${lock?(r?'ok':'no'):''}" id="fq${i}"><div class="qh"><span class="qn">Challenge ${i+1}</span>${lock?`<span class="badge ${r?'ok':'no'}">${r?'Correct':'Incorrect'}</span>`:''}</div><p><b>${q.q}</b></p>${body}
+   <div class="row">${lock?'':`<button class="btn sm" data-fqs="${i}">Submit</button>`}${lock?'':`<button class="btn ghost sm" data-fqh="${i}" aria-expanded="${!!m.hint[i]}">Hint</button>`}${m.hint[i]&&!lock?`<span class="hint small">${q.h}</span>`:''}<span class="fb no small" id="fqm${i}"></span></div>
+   ${lock?`<p class="exp">${r?'✓ ':'✗ '}${q.e}</p>`:''}</div>`}
+VIEWS.m6=[()=>{const m=S.m6,n=Object.keys(m.res).length,c=Object.values(m.res).filter(Boolean).length,first=Object.values(m.first).filter(Boolean).length,all=n===FQ.length;
+ return head('m6','Module 6 · '+mins('m6')+' minutes','Periodic Table Detective!','Ten cases, from easy to tricky. Answer on your own; hints are optional, and each answer is explained after you submit. You can use the periodic table above.')+
+ `<div class="card alt"><div class="row" style="justify-content:space-between"><div><p class="caption">Score</p><p class="scoreline">${c} / ${FQ.length}</p></div><div class="caption">${n} submitted · first-try accuracy ${first} / ${Object.keys(m.first).length||0} · hints used: ${Object.keys(m.hint).length}</div></div>
+  ${all&&c<FQ.length?'<button class="btn" id="retry">Retry incorrect questions</button>':''}</div>
+ <div class="stack">${FQ.map((q,i)=>fqHTML(i)).join('')}</div>
+ ${all?report():''}`},
+ ()=>{const m=S.m6;$$('[data-fqa]').forEach(i=>{const fn=()=>{m.a[i.dataset.fqa]=i.value;save()};i.oninput=fn;i.onchange=fn});
+  $$('[data-fqm]').forEach(i=>{const[q,k]=i.dataset.fqm.split(':');const fn=()=>{m.a[q]=m.a[q]||{};m.a[q][k]=i.value;save()};i.oninput=fn;i.onchange=fn});
+  $$('[data-fqh]').forEach(b=>b.onclick=()=>{m.hint[b.dataset.fqh]=true;save();show('m6')});
+  $$('[data-fqs]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fqs,q=FQ[i],a=m.a[i];const empty=q.t==='multi'?!a||!a.name||!a.g||!a.p||!a.f:a==null||a==='';
+    if(empty){$('#fqm'+i).textContent='Answer every part before submitting.';return}const r=gradeQ(i,a);m.res[i]=r;if(m.first[i]===undefined)m.first[i]=r;save();show('m6');const el=$('#fq'+i);if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'})});
+  const rt=$('#retry');if(rt)rt.onclick=()=>{for(const i in m.res)if(!m.res[i]){delete m.res[i];delete m.a[i]}save();show('m6')}}];
+function report(){const m=S.m6,c=Object.values(m.res).filter(Boolean).length,first=Object.values(m.first).filter(Boolean).length,ch=S.m2.ch;
+  const lines=[`Periodic Table Explorer: student report`,`Plan: ${S.mode}-minute class · Level: ${['','Beginning','Developing','Approaching','Proficient'][L()]}`,
+   ...visMods().map(([k,t])=>`${t}: ${DONE[k]()?'complete':'not complete'}`),
+   `Groups & periods challenge: first-try accuracy ${ch.first}/${ch.n}`,
+   `Detective score: ${c}/10 (first try ${first}/10) · hints used: ${Object.keys(m.hint).length}`,
+   `Missed on first try: ${FQ.map((q,i)=>m.first[i]===false?'#'+(i+1):null).filter(Boolean).join(', ')||'none'}`];
+  const mast=first>=9?'Mastery':first>=7?'Proficient':first>=5?'Developing':'Beginning';
+  return`<div class="card"><p class="eyebrow">Final report</p><h3>Mastery level: ${mast}</h3><p>You scored <b>${first} / 10 on your first try</b>${c>first?` and ${c} / 10 after retrying`:''}.</p>
+  <div class="keyidea"><b>Big idea:</b> The modern periodic table is organized by increasing atomic number. Elements are arranged into groups and periods that reveal repeating patterns in their electron configurations and properties. An element’s position helps scientists predict its atomic structure and chemical behavior.</div>
+  <label class="fld">Copy this report for your teacher<textarea class="mono" readonly id="repTxt">${esc(lines.join('\n'))}</textarea></label><div class="row"><button class="btn sm" id="repCopy">Copy report</button></div></div>`}
+
+/* ================= Extension ================= */
+const EXQ={r1:{q:'Which atom has the larger atomic radius: sodium (Na) or chlorine (Cl)? (Same period.)',o:[['Sodium',1],['Chlorine',0,'Across a period, more protons pull the same number of levels in tighter, so radius decreases.']],exp:'Sodium. Both have 3 occupied levels, but chlorine’s 17 protons pull its electrons in more tightly than sodium’s 11.'},
+ r2:{q:'Which atom has the larger atomic radius: sodium (Na) or potassium (K)? (Same group.)',o:[['Potassium',1],['Sodium',0,'Down a group, each element adds an occupied energy level.']],exp:'Potassium. It has 4 occupied levels (2-8-8-1) versus sodium’s 3, so it is larger.'},
+ i1:{q:'Which has the higher first ionization energy: lithium (Li) or fluorine (F)?',o:[['Fluorine',1],['Lithium',0,'Ionization energy generally increases across a period.']],exp:'Fluorine (1681 kJ/mol vs. 520 kJ/mol). Its electrons are held more tightly by more protons at a similar distance.'},
+ i2:{q:'Across Period 2, ionization energy generally increases. Which step goes DOWN instead?',o:[['Be → B',1],['Li → Be',0,'Check the bars: 520 → 900 goes up.'],['C → N',0,'1086 → 1402 goes up.'],['F → Ne',0,'1681 → 2081 goes up.']],exp:'Be (900) → B (801) drops. N (1402) → O (1314) is another exception. Trends are general, not perfect rules.'}};
+function ieChart(sel){const W=640,H=230,bw=(W-40)/20;const set=sel==='p2'?[3,4,5,6,7,8,9,10]:sel==='p3'?[11,12,13,14,15,16,17,18]:sel==='g1'?[1,3,11,19]:sel==='g18'?[2,10,18]:[];
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart of first ionization energy for elements 1 to 20">`;
+  for(let v=0;v<=2500;v+=500){const y=H-24-(v/2500)*(H-44);s+=`<line x1="34" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width=".6"/><text x="30" y="${y+3}" text-anchor="end">${v}</text>`}
+  for(let z=1;z<=20;z++){const h=(IE[z]/2500)*(H-44),x=38+(z-1)*bw,on=!set.length||set.includes(z);s+=`<rect x="${x.toFixed(1)}" y="${(H-24-h).toFixed(1)}" width="${(bw-4).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="var(--accent)" opacity="${on?1:.22}"><title>${EL[z].name}: ${IE[z]} kJ/mol</title></rect><text x="${(x+bw/2-2).toFixed(1)}" y="${H-10}" text-anchor="middle" style="fill:var(--ink);font-weight:${on?700:400}">${EL[z].sym}</text>`}
+  return s+`<text x="36" y="10">kJ/mol</text></svg>`}
+VIEWS.ext=[()=>head('ext','Extension · 5 minutes','Periodic trends','Positions on the table also predict how big atoms are and how tightly they hold their electrons. These are broad trends with exceptions.')+
+ `<div class="grid2"><div class="card"><h3>The trend arrows</h3>
+  <svg class="chart" viewBox="0 0 320 200" role="img" aria-label="Across a period, atomic radius decreases and ionization energy increases. Down a group, atomic radius increases and ionization energy decreases."><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+   <rect x="40" y="30" width="250" height="150" rx="8" fill="none" stroke="var(--line)"/><line x1="60" y1="20" x2="270" y2="20" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/><text x="165" y="14" text-anchor="middle" style="fill:var(--ink)">across a period →</text>
+   <line x1="28" y1="40" x2="28" y2="170" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/><text x="18" y="105" text-anchor="middle" transform="rotate(-90 18 105)" style="fill:var(--ink)">down a group</text>
+   <text x="165" y="85" text-anchor="middle" style="fill:var(--ink);font-size:12px">Atomic radius: smaller →</text><text x="165" y="105" text-anchor="middle" style="fill:var(--ink);font-size:12px">Ionization energy: larger →</text>
+   <text x="165" y="140" text-anchor="middle" style="font-size:11px">↓ radius larger · ↓ ionization energy smaller</text></svg>
+  <p class="small">${T('radius','Atomic radius')} generally <b>decreases</b> across a period (more protons pull the same levels inward) and <b>increases</b> down a group (more occupied levels). First ${T('ie','ionization energy')} generally <b>increases</b> across a period and <b>decreases</b> down a group.</p></div>
+ <div class="card"><h3>Data: first ionization energy (elements 1–20)</h3><div class="chips">${[['p2','Period 2'],['p3','Period 3'],['g1','Group 1'],['g18','Group 18'],['all','All']].map(([k,t])=>`<button data-ie="${k}" aria-pressed="${S.ext.hl===k}">${t}</button>`).join('')}</div>${ieChart(S.ext.hl)}<p class="caption">Source values: NIST, rounded. Hover a bar for its value.</p></div></div>
+ <div class="grid2">${mc('x1',EXQ.r1)}${mc('x2',EXQ.r2)}${mc('x3',EXQ.i1)}${mc('x4',EXQ.i2)}</div>
+ ${pro('xpro','Predict which is larger, magnesium or barium, and which holds its outer electrons more tightly. Explain using the trends.')}`,
+ ()=>{$$('[data-ie]').forEach(b=>b.onclick=()=>{S.ext.hl=b.dataset.ie;save();show('ext')})}];
+
+/* ================= navigation & shell ================= */
+const MODS=[['m1','How elements are arranged',6,4],['m2','Groups & periods',7,5],['m3','Metals · nonmetals · metalloids',7,6],['m4','Element families',7,5],['m5','Electron patterns',7,5],['m6','Detective challenge',6,5],['ext','Periodic trends',5,0]];
+const visMods=()=>MODS.filter(([k])=>k!=='ext'||S.mode===45);
+function mins(k){const m=MODS.find(x=>x[0]===k);return S.mode===30?m[3]:m[2]}
+var VIEWS;
+const DONE={m1:()=>S.m1.ok[0]&&S.m1.ok[1]&&mcOK('m1d1','m1d2','m1d3','m1d4','m1c'),
+ m2:()=>mcOK('m2a','m2b')&&S.m2.lvOk&&S.m2.ch.ok>=m2N(),
+ m3:()=>S.m3.found.length===6&&S.m3.binOk&&S.m3.cmpOk&&S.m3.regOk,
+ m4:()=>Object.keys(FAM5).every(k=>S.m4.fq[k])&&S.m4.matchOk&&mcOK('m4h','m4i'),
+ m5:()=>S.m5.seen.length===8&&mcOK('m5a','m5b','m5c')&&S.m5.clOk&&(S.mode===30||S.m5.x2Ok),
+ m6:()=>Object.keys(S.m6.res).length===FQ.length,
+ ext:()=>mcOK('x1','x2','x3','x4')};
+const nextBtn=k=>{const i=visMods().findIndex(([x])=>x===k);return i<0?'':`<div class="row"><button class="btn" data-nav="${k}">Next: ${visMods()[i][1]} →</button></div>`};
+function refresh(){$('#rail').innerHTML=visMods().map(([k,t],i)=>`<button data-nav="${k}" aria-current="${S.view===k}" class="${DONE[k]()?'done':''}"><span class="n">${k==='ext'?'Extension':'Module '+(i+1)} · ${mins(k)} min${DONE[k]()?' ✓':''}</span><span class="t">${t}</span></button>`).join('');
+ const vm=visMods(),d=vm.filter(([k])=>DONE[k]()).length;$('#progress').innerHTML=`<span class="lbl">Progress</span><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${vm.length}" aria-valuenow="${d}" aria-label="Modules complete"><i style="width:${d/vm.length*100}%"></i></div><span class="lbl">${d} of ${vm.length} complete · ${S.mode}-minute plan</span>`}
+function show(k){if(!VIEWS[k]||(k==='ext'&&S.mode!==45))k='m1';const changed=S.view!==k;S.view=k;save();PT.task=null;onDrop=null;if(changed){pick=null;PT.mark=new Set(k==='m3'?S.m3.found:[]);if(k!=='m3')PT.stair=false;else PT.stair=S.m3.found.length===6}
+ $('#views').innerHTML='<section>'+VIEWS[k][0]()+'</section>';VIEWS[k][1]();refresh();ptPaint();if(location.hash.slice(1)!==k){try{history.replaceState(null,'','#'+k)}catch(e){}}}
+document.addEventListener('click',e=>{if(suppress){e.preventDefault();return}
+ const n=e.target.closest('[data-nav]');if(n){show(n.dataset.nav);window.scrollTo&&window.scrollTo({top:$('#rail').offsetTop-10});return}
+ const c=e.target.closest('[data-card]');if(c&&onDrop&&!c.disabled){const id=c.dataset.card;const inZone=c.closest('[data-zone]');
+   if(pick===id){pick=null}else if(pick&&inZone&&inZone.dataset.zone!=='pool'&&!inZone.dataset.zone.startsWith('pool')){const z=inZone.dataset.zone,p=pick;pick=null;onDrop(p,z);return}else pick=id;
+   $$('[data-card]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.card===pick)));$$('[data-zone]').forEach(x=>x.classList.toggle('ready',!!pick));return}
+ const z=e.target.closest('[data-zone]');if(z&&pick&&onDrop){const p=pick;pick=null;onDrop(p,z.dataset.zone);return}
+ const mcb=e.target.closest('[data-mc]');if(mcb){const id=mcb.dataset.mc,q=REG[id],sel=$(`input[name="mc-${id}"]:checked`);if(!sel){const fb=mcb.parentNode.querySelector('.fb');fb.className='fb no';fb.textContent='Choose an answer first.';return}
+   const j=+sel.value,st=S.mc[id]||{tries:0};st.pick=j;st.tries=(st.tries||0)+1;st.ok=q.o[j][1]===1;if(st.first===undefined)st.first=st.ok;S.mc[id]=st;save();show(S.view);const f=$('#mc-'+id);if(f&&f.scrollIntoView)f.scrollIntoView({block:'nearest'});return}
+ const hb=e.target.closest('[data-hint]');if(hb){const h=$('#h-'+hb.dataset.hint);if(h){h.hidden=!h.hidden;hb.setAttribute('aria-expanded',String(!h.hidden))}return}
+ const ck=e.target.closest('[data-m1chk]');if(ck){m1Check(+ck.dataset.m1chk);save();show('m1');return}
+ const r=e.target.closest('[data-reset]');if(r){if(!r.dataset.armed){r.dataset.armed='1';r.textContent='Click again to reset';setTimeout(()=>{if(r.isConnected){r.textContent='Reset';delete r.dataset.armed}},3500);return}
+   const k=r.dataset.reset,d=DEF();if(k==='m1'){S.m1=d.m1;ensureM1()}else S[k]=d[k];
+   const pre={m1:'m1',m2:'m2',m3:'m3',m4:'m4',m5:'m5',ext:'x'}[k];if(pre)Object.keys(S.mc).forEach(i=>{if(i.startsWith(pre))delete S.mc[i]});if(k==='m3'){PT.mark=new Set();PT.stair=false}clearHl();save();show(k);return}
+ const sb=e.target.closest('[data-say]');if(sb){try{const ss=window.speechSynthesis;if(!ss){sb.textContent='Read aloud unavailable';return}if(ss.speaking){ss.cancel();sb.textContent='🔊 Read aloud';return}
+   const sec=sb.closest('section');const txt=[...sec.querySelectorAll('h2,.say,legend,h3')].map(x=>x.textContent).join('. ');const u=new SpeechSynthesisUtterance(txt);u.rate=.95;u.onend=()=>{sb.textContent='🔊 Read aloud'};ss.speak(u);sb.textContent='⏹ Stop reading'}catch(err){}return}
+ if(e.target.closest('#repCopy')){const t=$('#repTxt');t.select();try{navigator.clipboard.writeText(t.value)}catch(err){try{document.execCommand('copy')}catch(e2){}}e.target.textContent='Copied';return}
+ const t=e.target.closest('[data-term]');$$('.tip').forEach(x=>x.remove());if(t){const d=document.createElement('div');d.className='tip';d.setAttribute('role','tooltip');d.textContent=TERMS[t.dataset.term];document.body.appendChild(d);const b=t.getBoundingClientRect();d.style.left=Math.max(8,Math.min(innerWidth-296,b.left+scrollX))+'px';d.style.top=(b.bottom+scrollY+6)+'px'}});
+document.addEventListener('input',e=>{const t=e.target.closest('[data-txt]');if(t){S.txt[t.dataset.txt]=t.value;save()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.tip').forEach(x=>x.remove());pick=null;$$('[data-card]').forEach(x=>x.setAttribute('aria-pressed','false'))}
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-zone][role=button]')){e.preventDefault();e.target.click()}});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS[h]&&h!==S.view)show(h)});
+$('#modeSel').value=String(S.mode);$('#modeSel').onchange=e=>{S.mode=+e.target.value;ensureM1();save();show(S.view)};
+$('#lvlSel').value=String(S.level);$('#lvlSel').onchange=e=>{S.level=+e.target.value;save();show(S.view)};
+const applyMotion=()=>{document.body.classList.toggle('still',S.still);$('#motionBtn').setAttribute('aria-pressed',String(S.still));$('#motionBtn').textContent='Reduce motion: '+(S.still?'on':'off')};
+$('#motionBtn').onclick=()=>{S.still=!S.still;save();applyMotion()};
+/* theme: Auto (host/system) → Light → Dark */
+const hostTheme=document.documentElement.getAttribute('data-theme');
+const THEMES=['auto','light','dark'],TNAME={auto:'Auto',light:'Light',dark:'Dark'};
+let themePref='auto';try{const t=localStorage.getItem('theme-pref');if(THEMES.includes(t))themePref=t}catch(e){}
+const applyTheme=()=>{const r=document.documentElement;if(themePref==='auto'){if(hostTheme!==null)r.setAttribute('data-theme',hostTheme);else r.removeAttribute('data-theme')}else r.setAttribute('data-theme',themePref);
+  const nx=THEMES[(THEMES.indexOf(themePref)+1)%3],b=$('#themeBtn');b.textContent='Theme: '+TNAME[themePref];
+  b.setAttribute('aria-label','Color theme: '+TNAME[themePref]+(themePref==='auto'?' (follows system setting)':'')+'. Activate to switch to '+TNAME[nx]+'.')};
+$('#themeBtn').onclick=()=>{themePref=THEMES[(THEMES.indexOf(themePref)+1)%3];try{localStorage.setItem('theme-pref',themePref)}catch(e){}applyTheme()};
+applyTheme();applyMotion();applyDock();ptBuild();
+const h0=location.hash.slice(1);S.view=VIEWS[h0]?h0:S.view;PT.mark=new Set(S.view==='m3'?S.m3.found:[]);PT.stair=S.view==='m3'&&S.m3.found.length===6;show(S.view);
+})();
+</script>
+
+</body>
+</html>
