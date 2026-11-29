@@ -265,7 +265,7 @@ body.still *{animation:none!important;transition:none!important}
     <label class="small muted" for="modeSel">Class length</label><select id="modeSel"><option value="30">30 min (streamlined)</option><option value="40">40 min</option><option value="45">45 min (+ extension)</option></select>
     <label class="small muted" for="lvlSel">Level</label><select id="lvlSel"><option value="1">Beginning</option><option value="2">Developing</option><option value="3">Approaching</option><option value="4">Proficient</option></select>
     <button class="btn ghost sm" id="motionBtn" aria-pressed="false">Reduce motion: off</button>
-    <button class="btn ghost sm" id="printBtn" type="button" aria-expanded="false">Print lab report</button>
+    <button class="btn ghost sm" id="printBtn" type="button" aria-expanded="false">PRINT</button>
         <button class="btn ghost sm" id="themeBtn" type="button" aria-label="Color theme: Auto (follows system setting). Activate to switch to Light.">Theme: Auto</button>
   </div>
 </div></header>
@@ -804,7 +804,7 @@ function prInfo(){try{return JSON.parse(localStorage.getItem(PRK)||'{}')||{}}cat
 function prStore(o){try{localStorage.setItem(PRK,JSON.stringify(o))}catch(e){}}
 const prHasS=()=>{try{return typeof S==='object'&&S!==null}catch(e){return false}};
 function prOpen(){const p=document.getElementById('prPanel'),i=prInfo(),nm=i.name||(prHasS()&&(S.name||(S.fin&&S.fin.name)||(S.final&&S.final.name)))||'';
- p.innerHTML=`<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><h3 style="margin:0">Print lab report</h3><button class="btn ghost sm" id="prClose">Cancel</button></div>
+ p.innerHTML=`<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><h3 style="margin:0">Print</h3><button class="btn ghost sm" id="prClose">Cancel</button></div>
  <p class="small" style="margin:0">Fill in your information, then choose <b>Print</b>. To submit online, pick <b>Save as PDF</b> as the printer, then upload the file.</p>
  <div class="prfields"><label>Name<input id="prName" autocomplete="name" value="${prEsc(nm)}"></label><label>Class / period<input id="prPeriod" value="${prEsc(i.period||'')}"></label><label>Teacher<input id="prTeacher" value="${prEsc(i.teacher||'')}"></label></div>
  <label class="small"><input type="checkbox" id="prAll" ${i.all===false?'':'checked'}> Include every module page (uncheck for a one-page summary)</label>
