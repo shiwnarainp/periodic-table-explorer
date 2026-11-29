@@ -844,6 +844,14 @@ function prGo(){const name=document.getElementById('prName').value.trim(),period
  const done=()=>{document.body.classList.remove('printing');if(prev===null)root.removeAttribute('data-theme');else root.setAttribute('data-theme',prev);window.removeEventListener('afterprint',done)};
  window.addEventListener('afterprint',done);setTimeout(()=>{try{window.print()}catch(e){}setTimeout(()=>{if(!window.matchMedia||!matchMedia('print').matches)done()},500)},60)}
 document.getElementById('printBtn').onclick=()=>{const p=document.getElementById('prPanel');if(p.hidden)prOpen();else prCloseP()};
+
+/* ---------- Read aloud ON/OFF (shared setting: localStorage 'read-aloud') ---------- */
+{let raOn=false;try{raOn=localStorage.getItem('read-aloud')==='on'}catch(e){}const SEL='[data-say]';
+const raText=()=>{const b=document.querySelector(SEL),sec=b&&b.closest('section')||document.querySelector('#views section');return sec?[...sec.querySelectorAll('h2,.say,legend,h3')].map(x=>x.textContent.trim()).filter(Boolean).join('. '):''};
+const raSay=()=>{try{speechSynthesis.cancel();const t=raText();if(t){const u=new SpeechSynthesisUtterance(t);u.rate=.95;speechSynthesis.speak(u)}}catch(e){}};
+const raPaint=()=>document.querySelectorAll(SEL).forEach(b=>{b.textContent='Read aloud: '+(raOn?'on':'off');b.setAttribute('aria-pressed',String(raOn));b.setAttribute('aria-label','Read aloud is '+(raOn?'on':'off')+'. When on, each module is read aloud.')});
+document.addEventListener('click',e=>{const b=e.target.closest(SEL);if(!b)return;e.stopImmediatePropagation();e.preventDefault();raOn=!raOn;try{localStorage.setItem('read-aloud',raOn?'on':'off')}catch(x){}raPaint();if(raOn)raSay();else{try{speechSynthesis.cancel()}catch(x){}}},true);
+const _raShow=show;show=function(k,...r){const pv=S.view;_raShow(k,...r);raPaint();if(raOn&&S.view!==pv)setTimeout(raSay,60)};raPaint();}
 })();
 </script>
 
