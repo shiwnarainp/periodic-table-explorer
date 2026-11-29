@@ -230,6 +230,32 @@ svg.chart{width:100%;height:auto;display:block}
 svg.chart text{font-family:var(--mono),monospace;fill:var(--muted);font-size:10px}
 body.still *{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#printReport{display:none}
+.prpanel{max-width:1180px;margin:14px auto 0;border:1px solid var(--accent);background:var(--panel);border-radius:12px;padding:14px 16px;display:grid;gap:10px}
+.prfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.prfields label{display:grid;gap:4px;font-size:.85rem}
+.prfields input{background:var(--bg2,transparent);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:inherit;font:inherit}
+@media print{
+ body.printing>*{display:none!important}
+ body.printing>#printReport{display:block!important}
+ body.printing{background:#fff!important;padding:0!important;font-size:10.5pt}
+ #printReport{color:#111}
+ #printReport button.btn,#printReport button[class*="btn "],#printReport input[type=range],#printReport .tip,#printReport [role="tooltip"]{display:none!important}
+ #printReport button{cursor:default}
+ #printReport button[aria-pressed="true"],#printReport button[aria-current="true"],#printReport button[aria-selected="true"]{display:inline-flex!important;border:1px solid #333!important;box-shadow:none!important;background:#fff!important;color:#111!important}
+ #printReport .pr-mod{break-before:page}
+ #printReport .card,#printReport .stage,#printReport .panel{background:#fff!important;box-shadow:none!important}
+ #printReport fieldset,#printReport svg,#printReport img,#printReport table,#printReport .note{break-inside:avoid}
+ #printReport svg{max-height:320px}
+ #printReport textarea{border:1px solid #888;min-height:0;height:auto;white-space:pre-wrap}
+ #printReport .pr-cover h1{font-size:22pt;margin:4px 0 10px}
+ #printReport .pr-tag{font-family:ui-monospace,monospace;font-size:8pt;letter-spacing:.08em;text-transform:uppercase;color:#555;margin:0 0 6px}
+ #printReport table.pr-info,#printReport table.pr-status{width:100%;border-collapse:collapse;margin:8px 0}
+ #printReport table.pr-info th,#printReport table.pr-info td,#printReport table.pr-status th,#printReport table.pr-status td{border:1px solid #999;padding:5px 8px;text-align:left}
+ #printReport .pr-rep{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:9pt;border:1px solid #999;padding:8px;border-radius:6px}
+ #printReport .pr-sign{margin-top:24px}
+ @page{margin:12mm}
+}
 </style>
 
 <header class="top"><div class="wrap">
@@ -239,9 +265,11 @@ body.still *{animation:none!important;transition:none!important}
     <label class="small muted" for="modeSel">Class length</label><select id="modeSel"><option value="30">30 min (streamlined)</option><option value="40">40 min</option><option value="45">45 min (+ extension)</option></select>
     <label class="small muted" for="lvlSel">Level</label><select id="lvlSel"><option value="1">Beginning</option><option value="2">Developing</option><option value="3">Approaching</option><option value="4">Proficient</option></select>
     <button class="btn ghost sm" id="motionBtn" aria-pressed="false">Reduce motion: off</button>
-    <button class="btn ghost sm" id="themeBtn" type="button" aria-label="Color theme: Auto (follows system setting). Activate to switch to Light.">Theme: Auto</button>
+    <button class="btn ghost sm" id="printBtn" type="button" aria-expanded="false">Print lab report</button>
+        <button class="btn ghost sm" id="themeBtn" type="button" aria-label="Color theme: Auto (follows system setting). Activate to switch to Light.">Theme: Auto</button>
   </div>
 </div></header>
+<div class="prpanel" id="prPanel" hidden></div>
 <main class="wrap">
   <details class="goals"><summary>Learning goals</summary><div class="g">
     <p><b>Essential question:</b> How is the periodic table organized, and how does an element’s position help us predict its properties?</p>
@@ -768,6 +796,54 @@ const applyTheme=()=>{const r=document.documentElement;if(themePref==='auto'){if
 $('#themeBtn').onclick=()=>{themePref=THEMES[(THEMES.indexOf(themePref)+1)%3];try{localStorage.setItem('theme-pref',themePref)}catch(e){}applyTheme()};
 applyTheme();applyMotion();applyDock();ptBuild();
 const h0=location.hash.slice(1);S.view=VIEWS[h0]?h0:S.view;PT.mark=new Set(S.view==='m3'?S.m3.found:[]);PT.stair=S.view==='m3'&&S.m3.found.length===6;show(S.view);
+const PRC={mode:'views',keys:()=>visMods().map(m=>m[0])};
+/* ---------- printable lab report (earlier labs) ---------- */
+const PRK='chem-student-info';
+const prEsc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function prInfo(){try{return JSON.parse(localStorage.getItem(PRK)||'{}')||{}}catch(e){return {}}}
+function prStore(o){try{localStorage.setItem(PRK,JSON.stringify(o))}catch(e){}}
+const prHasS=()=>{try{return typeof S==='object'&&S!==null}catch(e){return false}};
+function prOpen(){const p=document.getElementById('prPanel'),i=prInfo(),nm=i.name||(prHasS()&&(S.name||(S.fin&&S.fin.name)||(S.final&&S.final.name)))||'';
+ p.innerHTML=`<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><h3 style="margin:0">Print lab report</h3><button class="btn ghost sm" id="prClose">Cancel</button></div>
+ <p class="small" style="margin:0">Fill in your information, then choose <b>Print</b>. To submit online, pick <b>Save as PDF</b> as the printer, then upload the file.</p>
+ <div class="prfields"><label>Name<input id="prName" autocomplete="name" value="${prEsc(nm)}"></label><label>Class / period<input id="prPeriod" value="${prEsc(i.period||'')}"></label><label>Teacher<input id="prTeacher" value="${prEsc(i.teacher||'')}"></label></div>
+ <label class="small"><input type="checkbox" id="prAll" ${i.all===false?'':'checked'}> Include every module page (uncheck for a one-page summary)</label>
+ <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn" id="prGo">🖨 Print / Save as PDF</button><span class="small" id="prMsg" style="color:var(--no,#c33);font-weight:700"></span></div>`;
+ p.hidden=false;document.getElementById('printBtn').setAttribute('aria-expanded','true');document.getElementById('prName').focus();
+ document.getElementById('prClose').onclick=prCloseP;document.getElementById('prGo').onclick=prGo}
+function prCloseP(){document.getElementById('prPanel').hidden=true;document.getElementById('printBtn').setAttribute('aria-expanded','false')}
+/* copy a live element into a printable, static clone (form values, canvases) */
+function prClone(el){const c=el.cloneNode(true);c.removeAttribute('hidden');c.querySelectorAll('[hidden]').forEach(x=>{if(!x.closest('[role="tooltip"]'))x.removeAttribute('hidden')});
+ const o=el.querySelectorAll('input,select,textarea'),k=c.querySelectorAll('input,select,textarea');
+ o.forEach((n,i)=>{const m=k[i];if(!m)return;if(n.tagName==='TEXTAREA')m.textContent=n.value;else if(n.tagName==='SELECT')[...m.options].forEach((op,j)=>{if(j===n.selectedIndex)op.setAttribute('selected','');else op.removeAttribute('selected')});
+  else if(n.type==='checkbox'||n.type==='radio'){if(n.checked)m.setAttribute('checked','');else m.removeAttribute('checked')}else m.setAttribute('value',n.value)});
+ const oc=el.querySelectorAll('canvas'),kc=c.querySelectorAll('canvas');oc.forEach((cv,i)=>{try{const img=document.createElement('img');img.src=cv.toDataURL('image/png');img.style.maxWidth='100%';img.alt=cv.getAttribute('aria-label')||'diagram';kc[i].replaceWith(img)}catch(e){}});
+ c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));return c}
+function prSummaryText(){for(const f of ['summary','report','reportText','summaryText','buildSummary']){try{const fn=eval('typeof '+f+'==="function"?'+f+':null');if(fn){const t=fn();if(typeof t==='string'&&t.trim())return t}}catch(e){}}const box=document.getElementById('summaryText')||document.querySelector('textarea[readonly]');return box&&box.value&&box.value.trim()?box.value:''}
+function prBuild(o){const title=document.title,pages=[],rows=[];
+ if(PRC.mode==='views'){const snap=JSON.stringify(S),orig=S.view;
+  PRC.keys().forEach((k,i)=>{let t=k,status='';try{show(k);const v=document.getElementById('views');const h=v.querySelector('h2');t=h?h.textContent.trim():k;
+    if(S.view!==k){status='Not reached yet';rows.push([i+1,PRC.label?PRC.label(k):t,status]);return}
+    status=typeof DONE!=='undefined'&&DONE[k]?(DONE[k]()?'✓ Complete':'Not yet'):'';rows.push([i+1,t,status]);if(o.all)pages.push([t,prClone(v).innerHTML])}catch(e){rows.push([i+1,t,'(could not print)'])}});
+  S=JSON.parse(snap);try{show(orig)}catch(e){}}
+ else{document.querySelectorAll('section[data-tab]').forEach((sec,i)=>{const k=sec.dataset.tab,h=sec.querySelector('h2'),t=h?h.textContent.trim():k;
+   let status='';try{if(typeof DONE!=='undefined'&&DONE[k])status=DONE[k]()?'✓ Complete':'Not yet'}catch(e){}rows.push([i+1,t,status]);if(o.all)pages.push([t,prClone(sec).innerHTML])})}
+ const rep=prSummaryText().replace(/\((not entered|enter your name)\)/g,o.name),d=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+ return `<div class="pr-cover"><p class="pr-tag">Regents Chemistry</p><h1>${prEsc(title)}: Lab Report</h1>
+ <table class="pr-info"><tr><th>Name</th><td>${prEsc(o.name)}</td><th>Class / period</th><td>${prEsc(o.period)||'&nbsp;'}</td></tr><tr><th>Date</th><td>${d}</td><th>Teacher</th><td>${prEsc(o.teacher)||'&nbsp;'}</td></tr></table>
+ <table class="pr-status"><thead><tr><th>#</th><th>Section</th><th>Status</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td>${prEsc(r[1])}</td><td>${prEsc(r[2])}</td></tr>`).join('')}</tbody></table>
+ <h2>Results summary</h2>${rep?`<pre class="pr-rep">${prEsc(rep)}</pre>`:'<p>No results summary is available yet.</p>'}
+ <p class="pr-sign">Student signature: ______________________________</p></div>
+ ${pages.map(([t,h])=>`<section class="pr-mod"><p class="pr-tag">${prEsc(title)} · ${prEsc(t)} · ${prEsc(o.name)}</p>${h}</section>`).join('')}`}
+function prGo(){const name=document.getElementById('prName').value.trim(),period=document.getElementById('prPeriod').value.trim(),teacher=document.getElementById('prTeacher').value.trim(),all=document.getElementById('prAll').checked;
+ if(!name){document.getElementById('prMsg').textContent='Please enter your name first.';document.getElementById('prName').focus();return}
+ prStore({name,period,teacher,all});prCloseP();
+ let out=document.getElementById('printReport');if(!out){out=document.createElement('div');out.id='printReport';document.body.appendChild(out)}
+ out.innerHTML=prBuild({name,period,teacher,all});
+ const root=document.documentElement,prev=root.getAttribute('data-theme');root.setAttribute('data-theme','light');document.body.classList.add('printing');
+ const done=()=>{document.body.classList.remove('printing');if(prev===null)root.removeAttribute('data-theme');else root.setAttribute('data-theme',prev);window.removeEventListener('afterprint',done)};
+ window.addEventListener('afterprint',done);setTimeout(()=>{try{window.print()}catch(e){}setTimeout(()=>{if(!window.matchMedia||!matchMedia('print').matches)done()},500)},60)}
+document.getElementById('printBtn').onclick=()=>{const p=document.getElementById('prPanel');if(p.hidden)prOpen();else prCloseP()};
 })();
 </script>
 

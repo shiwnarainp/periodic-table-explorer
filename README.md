@@ -34,4 +34,8 @@ The lanthanides and actinides sit in their usual separate rows, labeled as parts
 - Includes four support levels, vocabulary tooltips, read-aloud, sentence starters, reduced motion, light/dark themes, and keyboard and touch support.
 - Progress is saved only in each student's own browser.
 
+## Printing a completed lab
+
+The **Print lab report** button (top of the page) asks for the student name, class/period, and teacher, then prints a report: a cover page (section checklist, results summary, signature line) followed by every section with the student’s answers. Choose **Save as PDF** as the printer to submit it online (e.g., Google Classroom). A summary-only option prints just the cover page.
+
 To publish for students: Settings → Pages → Deploy from a branch → main / (root).
